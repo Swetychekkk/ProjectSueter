@@ -12,6 +12,7 @@ public class wiggleTracker {
     private float lastMouseX, lastMouseY;
     private boolean pressFlag = false;
     private boolean canPress;
+    public boolean isCharging;
 
     public wiggleTracker(float CHARGE_PER_PIXEL, float DECAY_PER_SECOND, float MOVE_THRESHOLD) {
         this.CHARGE_PER_PIXEL = 0.00002f;
@@ -34,12 +35,14 @@ public class wiggleTracker {
 
                 if (distance > MOVE_THRESHOLD) {
                     progressBar.progress += distance * CHARGE_PER_PIXEL;
+                    isCharging = true;
                 }
             }
             lastMouseX = mx;
             lastMouseY = my;
         } else {
             progressBar.progress -= DECAY_PER_SECOND * delta;
+            isCharging = false;
         }
         if (progressBar.progress < 0.8f) {
             canPress=true;

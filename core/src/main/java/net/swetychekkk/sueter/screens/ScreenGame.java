@@ -1,24 +1,20 @@
 package net.swetychekkk.sueter.screens;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import net.swetychekkk.sueter.elements.Character;
+import net.swetychekkk.sueter.characters.Character;
 import net.swetychekkk.sueter.elements.ProgressBar;
 import net.swetychekkk.sueter.suetergame;
 import net.swetychekkk.sueter.wiggleTracker;
 
 public class ScreenGame implements Screen {
     suetergame suetergame;
-    wiggleTracker wiggleTracker;
+    public wiggleTracker wiggleTracker;
     ProgressBar progressBar;
     Character character = new Character();
+    Texture backgroundTexture;
 
     private float progress = 0f;
 
@@ -29,7 +25,8 @@ public class ScreenGame implements Screen {
     @Override
     public void show() {
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
-        progressBar = new ProgressBar(300f, 500f, 600f, 40f);
+        progressBar = new ProgressBar(10f, 10f, 300f, 35f);
+        backgroundTexture = new Texture("background.jpg");
     }
 
     @Override
@@ -42,8 +39,12 @@ public class ScreenGame implements Screen {
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
 
         suetergame.batch.begin();
+        suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
+        character.canMove = !wiggleTracker.isCharging;
+
         progressBar.Draw(suetergame.batch);
-        character.Draw(suetergame.batch);
+
+        character.Draw(suetergame.batch, delta, this);
         suetergame.batch.end();
     }
 

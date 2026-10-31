@@ -1,0 +1,140 @@
+package net.swetychekkk.sueter.characters;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+
+import net.swetychekkk.sueter.screens.ScreenGame;
+
+public class Character {
+    Texture standingTexture;
+    Texture walkSheet;
+    Animation<TextureRegion> walkAnimation;
+    Texture chargingSheet;
+    Animation<TextureRegion> chargingAnimation;
+    float walkStateTime = 0f;    // таймер ходьбы
+    float chargeStateTime = 0f;  // таймер зарядки, отдельный чтобы анимации не сбивали друг друга
+
+    private enum AnimState { IDLE, WALK, CHARGE }
+    private AnimState animState = AnimState.IDLE; // какая анимация играет сейчас
+    int sizeModify = 3;
+    float x = 0;
+    float y = 140;
+    boolean flipX = false;
+    private boolean isMoving;
+    public boolean canMove = true;
+
+    public Character() {
+        standingTexture = new Texture("charright.png");
+        walkSheet = new Texture("walking_spritesheet.png");
+        TextureRegion[][] tmp = TextureRegion.split(walkSheet, 64, 64); // спрайтшит 256x128 -> кадры 64x64 (4 столбца x 2 ряда)
+        TextureRegion[] frames = new TextureRegion[8]; // 8 кадров
+        int index = 0;
+        for (int i = 0; i < 2; i++) {      // 2 ряда
+            for (int j = 0; j < 4; j++) {  // 4 столбца
+                frames[index++] = tmp[i][j];
+            }
+        }
+
+        walkAnimation = new Animation<>(0.15f, frames);
+
+        // зарядка: 17 кадров, лист 256x320 -> кадры 64x64, сетка 4 столбца x 5 рядов
+        chargingSheet = new Texture("charging_spritesheet.png");
+        TextureRegion[][] chargingTmp = TextureRegion.split(chargingSheet, 64, 64);
+        TextureRegion[] chargingFrames = new TextureRegion[17]; // 17 кадров
+        int chargingIndex = 0;
+        for (int i = 0; i < chargingTmp.length && chargingIndex < 17; i++) {      // ряды
+            for (int j = 0; j < chargingTmp[i].length && chargingIndex < 17; j++) { // столбцы
+                chargingFrames[chargingIndex++] = chargingTmp[i][j];
+            }
+        }
+
+        chargingAnimation = new Animation<>(0.15f, chargingFrames);
+    }
+    public void Draw(Batch batch, float delta, ScreenGame screenGame) {
+        // 1. решаем, какая анимация должна играть сейчас
+        AnimState newState;
+        if (isMoving) {
+            newState = AnimState.WALK;
+        } else if (screenGame.wiggleTracker.isCharging) {
+            newState = AnimState.CHARGE;
+        } else {
+            newState = AnimState.IDLE;
+        }
+
+        // 2. состояние сменилось (анимацию прервали) -> начинаем её с нуля
+        if (newState != animState) {
+            animState = newState;
+            walkStateTime = 0f;
+            chargeStateTime = 0f;
+        }
+
+        if (isMoving) {
+            walkStateTime += Gdx.graphics.getDeltaTime();
+            TextureRegion currentFrame = walkAnimation.getKeyFrame(walkStateTime, true);
+
+            TextureRegion frameToDraw = new TextureRegion(currentFrame);
+            frameToDraw.flip(flipX, false);
+
+            batch.draw(frameToDraw, x, y,
+                frameToDraw.getRegionWidth()  * sizeModify,
+                frameToDraw.getRegionHeight() * sizeModify);
+        } else if (screenGame.wiggleTracker.isCharging) {
+            ChargeAnimation(batch);
+        } else {
+            TextureRegion idle = walkAnimation.getKeyFrame(0f);
+            TextureRegion toDraw = new TextureRegion(idle);
+            toDraw.flip(flipX, false);
+            batch.draw(toDraw, x, y,
+                toDraw.getRegionWidth()  * sizeModify,
+                toDraw.getRegionHeight() * sizeModify);
+//            batch.draw(
+//                standingTexture,
+//                x, y,
+//                standingTexture.getWidth() * sizeModify,
+//                standingTexture.getHeight() * sizeModify,
+//                0, 0,
+//                standingTexture.getWidth(),
+//                standingTexture.getHeight(),
+//                flipX, false
+//            );
+        }
+    }
+
+    public void ChargeAnimation(Batch batch) {
+        chargeStateTime += Gdx.graphics.getDeltaTime();
+        TextureRegion currentFrame = chargingAnimation.getKeyFrame(chargeStateTime, true);
+
+        TextureRegion frameToDraw = new TextureRegion(currentFrame);
+        frameToDraw.flip(flipX, false);
+
+        batch.draw(frameToDraw, x, y,
+            frameToDraw.getRegionWidth()  * sizeModify,
+            frameToDraw.getRegionHeight() * sizeModify);
+    }
+
+    public void RecalcMoves(int SCREEN_WIDTH, int SCREEN_HEIGHT, float delta) {
+        boolean isMovingForward = Gdx.input.isKeyPressed(Input.Keys.D);
+        boolean isMovingBackward = Gdx.input.isKeyPressed(Input.Keys.A);
+        isMoving = (isMovingBackward || isMovingForward) && canMove;
+
+
+        if (isMovingForward && x+64*2 < SCREEN_WIDTH && canMove) {
+            System.out.println(x);
+            x+=200f*delta;
+            flipX = false;
+        } else if (isMovingBackward && x+42 > 0 && canMove) {
+            x-=200f*delta;
+            flipX = true;
+        }
+    }
+
+    public void dispose() {
+        standingTexture.dispose();
+        walkSheet.dispose();
+        chargingSheet.dispose();
+    }
+}

@@ -32,7 +32,7 @@ public class ProgressBar {
         pm.dispose();
 
         font = new BitmapFont();
-        font.getData().setScale(2f);
+        font.getData().setScale(1.3f);
     }
 
     public void Draw(Batch batch) {
@@ -40,7 +40,7 @@ public class ProgressBar {
         batch.setColor(0.15f, 0.15f, 0.2f, 1f);
         batch.draw(whitePixel, BAR_X, BAR_Y, BAR_W, BAR_H);
         //Infill
-        batch.setColor(1f-progress, progress, 0.2f, 1f);
+        batch.setColor(1f-progress, 0.5f*progress, progress, 1f);
         batch.draw(whitePixel, BAR_X, BAR_Y, BAR_W * progress, BAR_H);
         //Stroke
         batch.setColor(Color.WHITE);
@@ -51,8 +51,8 @@ public class ProgressBar {
         batch.draw(whitePixel,BAR_X + BAR_W - thickness, BAR_Y, thickness, BAR_H); // right
 
         font.setColor(Color.WHITE);
-        font.draw(batch, "Staticheski zaryad:", BAR_X, BAR_Y + BAR_H + 50);
-        font.draw(batch, String.format("%d%%", (int)(progress * 100f)), BAR_X, BAR_Y - 20);
+        font.draw(batch, "Staticheski zaryad:", BAR_X, BAR_Y + BAR_H + 20);
+        font.draw(batch, String.format("%d%%", (int)(progress * 100f)), BAR_X+BAR_W+10, BAR_Y + BAR_H-5);
     }
     void dispose() {
         whitePixel.dispose();

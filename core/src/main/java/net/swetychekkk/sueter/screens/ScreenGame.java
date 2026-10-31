@@ -1,27 +1,26 @@
 package net.swetychekkk.sueter.screens;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.utils.ScreenUtils;
 
+import net.swetychekkk.sueter.elements.Character;
+import net.swetychekkk.sueter.elements.ProgressBar;
 import net.swetychekkk.sueter.suetergame;
+import net.swetychekkk.sueter.wiggleTracker;
 
 public class ScreenGame implements Screen {
     suetergame suetergame;
-    private Texture whitePixel;
-    private BitmapFont font;
+    wiggleTracker wiggleTracker;
+    ProgressBar progressBar;
+    Character character = new Character();
 
     private float progress = 0f;
-    // сколько заряда даёт 1 пиксель движения мыши
-    private static final float CHARGE_PER_PIXEL = 0.00005f;
-    private static final float DECAY_PER_SECOND = 0.0125f;
-    private static final float MOVE_THRESHOLD = 2f;
-    private float lastMouseX, lastMouseY;
-    private boolean wasPressed = false;
-    private static final float BAR_X = 660f;
-    private static final float BAR_Y = 500f;
-    private static final float BAR_W = 600f;
-    private static final float BAR_H = 40f;
 
     public ScreenGame(suetergame suetergame) {
         this.suetergame = suetergame;
@@ -29,12 +28,23 @@ public class ScreenGame implements Screen {
 
     @Override
     public void show() {
-
+        wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
+        progressBar = new ProgressBar(300f, 500f, 600f, 40f);
     }
 
     @Override
     public void render(float delta) {
 
+        wiggleTracker.updateProgress(delta, progressBar);
+
+        character.RecalcMoves(net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT, delta);
+
+        ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
+
+        suetergame.batch.begin();
+        progressBar.Draw(suetergame.batch);
+        character.Draw(suetergame.batch);
+        suetergame.batch.end();
     }
 
     @Override
@@ -59,6 +69,28 @@ public class ScreenGame implements Screen {
 
     @Override
     public void dispose() {
+    }
 
+
+
+    private void drawProgressBar() {
+        // фон бара
+
+        // заливка
+        // цвет плавно от красного к зелёному по мере заряда
+
+
+        // рамка (4 полоски)
+//        suetergame.batch.setColor(Color.WHITE);
+//        float t = 3f; // толщина
+//        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y,             BAR_W, t); // низ
+//        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y + BAR_H - t, BAR_W, t); // верх
+//        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y,             t,     BAR_H); // лево
+//        suetergame.batch.draw(whitePixel, BAR_X + BAR_W - t, BAR_Y,             t,     BAR_H); // право
+
+        // текст
+//        font.setColor(Color.WHITE);
+//        font.draw(suetergame.batch, "Зажми ЛКМ и подвигай мышью", BAR_X, BAR_Y + BAR_H + 50);
+//        font.draw(suetergame.batch, String.format("%d%%", (int)(progress * 100f)), BAR_X, BAR_Y - 20);
     }
 }

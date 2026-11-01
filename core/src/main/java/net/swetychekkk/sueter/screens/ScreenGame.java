@@ -1,5 +1,7 @@
 package net.swetychekkk.sueter.screens;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -15,6 +17,9 @@ public class ScreenGame implements Screen {
     ProgressBar progressBar;
     Character character = new Character();
     Texture backgroundTexture;
+    Texture lightingTexture;
+    private float lightningTimer = 0f;
+    private static final float LIGHTNING_DURATION = 1.5f;
 
     private float progress = 0f;
 
@@ -27,6 +32,7 @@ public class ScreenGame implements Screen {
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
         progressBar = new ProgressBar(10f, 10f, 300f, 35f);
         backgroundTexture = new Texture("background.jpg");
+        lightingTexture = new Texture("lighting.png");
     }
 
     @Override
@@ -39,8 +45,26 @@ public class ScreenGame implements Screen {
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
 
         suetergame.batch.begin();
+
         suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
         character.canMove = !wiggleTracker.isCharging;
+
+        boolean isLaunching = Gdx.input.isKeyPressed(Input.Keys.E);
+        if (isLaunching && progressBar.progress >= 0.5f) {
+            progressBar.progress -= 0.5f;
+            lightningTimer = LIGHTNING_DURATION; // запускаем таймер
+        }
+
+        if (lightningTimer > 0f) {
+            suetergame.batch.draw(
+                lightingTexture,
+                character.getX() + 64*3/3*2.3f,
+                character.getY() + 64*3 / 3,
+                lightingTexture.getWidth()*3,
+                lightingTexture.getHeight()*3
+            );
+            lightningTimer -= delta;
+        }
 
         progressBar.Draw(suetergame.batch);
 

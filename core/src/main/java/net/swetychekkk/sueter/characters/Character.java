@@ -123,7 +123,6 @@ public class Character {
 
 
         if (isMovingForward && x+64*2 < SCREEN_WIDTH && canMove) {
-            System.out.println(x);
             x+=200f*delta;
             flipX = false;
         } else if (isMovingBackward && x+42 > 0 && canMove) {
@@ -131,6 +130,10 @@ public class Character {
             flipX = true;
         }
     }
+
+    public float getX() {return x;}
+
+    public float getY() {return y;}
 
     public void dispose() {
         standingTexture.dispose();

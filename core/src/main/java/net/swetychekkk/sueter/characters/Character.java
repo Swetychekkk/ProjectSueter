@@ -22,6 +22,9 @@ public class Character {
     float lightningStateTime = 0f; // таймер анимации молнии
     boolean isLightning = false;   // играет ли сейчас анимация запуска молнии
 
+    protected float maxHealth = 300f;
+    protected float health;
+
     private enum AnimState { IDLE, WALK, CHARGE }
     private AnimState animState = AnimState.IDLE; // какая анимация играет сейчас
     int sizeModify = 3;
@@ -42,6 +45,8 @@ public class Character {
                 frames[index++] = tmp[i][j];
             }
         }
+
+        health = maxHealth;
 
         walkAnimation = new Animation<>(0.15f, frames);
 
@@ -72,6 +77,13 @@ public class Character {
         // проигрываем один раз, без зацикливания
         lightningAnimation = new Animation<>(0.07f, lightningFrames);
         lightningAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+    }
+
+    public float getMaxHealth() {
+        return maxHealth;
+    }
+    public float getHealth() {
+        return health;
     }
 
     /** Запускает анимацию молнии с первого кадра. */

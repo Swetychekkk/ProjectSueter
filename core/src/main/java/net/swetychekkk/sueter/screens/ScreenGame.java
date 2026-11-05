@@ -3,10 +3,16 @@ package net.swetychekkk.sueter.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+import net.swetychekkk.sueter.characters.Boynextdoor;
 import net.swetychekkk.sueter.characters.Character;
+import net.swetychekkk.sueter.characters.Enemy;
+import net.swetychekkk.sueter.characters.Projectile;
+import net.swetychekkk.sueter.elements.Button;
+import net.swetychekkk.sueter.elements.Fonts;
 import net.swetychekkk.sueter.elements.ProgressBar;
 import net.swetychekkk.sueter.suetergame;
 import net.swetychekkk.sueter.wiggleTracker;
@@ -17,9 +23,14 @@ public class ScreenGame implements Screen {
     ProgressBar progressBar;
     Character character = new Character();
     Texture backgroundTexture;
-    Texture lightingTexture;
-    private float lightningTimer = 0f;
-    private static final float LIGHTNING_DURATION = 1.5f;
+    Enemy boynextdoor;
+    Button leftButton;
+    Button rightButton;
+    Button lightButton;
+    Projectile lightningBolt;
+    int SCR_HEIGHT = net.swetychekkk.sueter.suetergame.SCR_HEIGHT;
+    int SCR_WIDTH = net.swetychekkk.sueter.suetergame.SCR_WIDTH;
+    private boolean lightningKeyWasDown = false;
 
     private float progress = 0f;
 
@@ -29,10 +40,16 @@ public class ScreenGame implements Screen {
 
     @Override
     public void show() {
+        Fonts.load();
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
-        progressBar = new ProgressBar(10f, 10f, 300f, 35f);
+        progressBar = new ProgressBar(20f, SCR_HEIGHT-65f, 300f, 35f, Fonts.small);
         backgroundTexture = new Texture("background.jpg");
-        lightingTexture = new Texture("lighting.png");
+        lightningBolt = new Projectile("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
+        leftButton = new Button(20f, 30f, suetergame.camera, Fonts.button);
+        rightButton = new Button(205f, 30f, suetergame.camera, Fonts.button);
+        lightButton = new Button(SCR_WIDTH-185f, 30f, suetergame.camera, Fonts.button);
+
+        boynextdoor = new Boynextdoor(0,140);
     }
 
     @Override
@@ -40,35 +57,47 @@ public class ScreenGame implements Screen {
 
         wiggleTracker.updateProgress(delta, progressBar);
 
-        character.RecalcMoves(net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT, delta);
+        if (progressBar.progress >= 0.3f) {
+            lightButton.strokeColor = Color.CYAN;
+        } else {
+            lightButton.strokeColor = Color.RED;
+        }
+
+        lightningBolt.update(delta);
+
+        character.canMove = !wiggleTracker.isCharging;
+
+        boolean moveLeftPressed = leftButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.A);
+        boolean moveRightPressed = rightButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.D);;
+
+        character.RecalcMoves(SCR_WIDTH, SCR_HEIGHT, delta, moveRightPressed, (moveLeftPressed||moveRightPressed));
 
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
 
         suetergame.batch.begin();
 
         suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
-        character.canMove = !wiggleTracker.isCharging;
+        boynextdoor.move(character, delta);
+        boynextdoor.draw(suetergame.batch);
 
-        boolean isLaunching = Gdx.input.isKeyPressed(Input.Keys.E);
-        if (isLaunching && progressBar.progress >= 0.5f) {
-            progressBar.progress -= 0.5f;
-            lightningTimer = LIGHTNING_DURATION; // запускаем таймер
+        boolean isLaunching = Gdx.input.isKeyPressed(Input.Keys.E) || lightButton.isTouched();
+        if (isLaunching && !lightningKeyWasDown && !lightningBolt.isActive() && progressBar.progress >= 0.3f) {
+            progressBar.progress -= 0.3f;
+            character.startLightning(); // запускаем анимацию каста
+            lightningBolt.spawn(character.getX(), character.getY(), character.isFlipX()); // и выпускаем молнию
         }
-
-        if (lightningTimer > 0f) {
-            suetergame.batch.draw(
-                lightingTexture,
-                character.getX() + 64*3/3*2.3f,
-                character.getY() + 64*3 / 3,
-                lightingTexture.getWidth()*3,
-                lightingTexture.getHeight()*3
-            );
-            lightningTimer -= delta;
-        }
+        lightningKeyWasDown = isLaunching;
 
         progressBar.Draw(suetergame.batch);
 
         character.Draw(suetergame.batch, delta, this);
+        lightningBolt.draw(suetergame.batch); // молния поверх персонажа
+        leftButton.Draw(suetergame.batch);
+        leftButton.drawText(suetergame.batch, "<", Color.WHITE);
+        rightButton.Draw(suetergame.batch);
+        rightButton.drawText(suetergame.batch, ">", Color.WHITE);
+        lightButton.Draw(suetergame.batch);
+        lightButton.drawText(suetergame.batch, "<E>", Color.WHITE);
         suetergame.batch.end();
     }
 
@@ -94,6 +123,7 @@ public class ScreenGame implements Screen {
 
     @Override
     public void dispose() {
+        lightningBolt.dispose();
     }
 
 

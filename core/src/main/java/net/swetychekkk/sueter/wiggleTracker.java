@@ -15,8 +15,8 @@ public class wiggleTracker {
     public boolean isCharging;
 
     public wiggleTracker(float CHARGE_PER_PIXEL, float DECAY_PER_SECOND, float MOVE_THRESHOLD) {
-        this.CHARGE_PER_PIXEL = 0.00002f;
-        this.DECAY_PER_SECOND = 0.03f;
+        this.CHARGE_PER_PIXEL = 0.00004f;
+        this.DECAY_PER_SECOND = 0.02f;
         this.MOVE_THRESHOLD = 2f;
         this.canPress = true;
     }

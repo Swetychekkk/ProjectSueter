@@ -18,21 +18,19 @@ public class ProgressBar {
     private static float BAR_W;
     private static float BAR_H;
     public float progress;
-    public ProgressBar(float x, float y, float w, float h) {
+    public ProgressBar(float x, float y, float w, float h, BitmapFont font) {
         //Variable
         this.BAR_X = x;
         this.BAR_Y = y;
         this.BAR_W = w;
         this.BAR_H = h;
+        this.font = font;
         //Const
         pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pm.setColor(Color.WHITE);
         pm.fill();
         whitePixel = new Texture(pm);
         pm.dispose();
-
-        font = new BitmapFont();
-        font.getData().setScale(1.3f);
     }
 
     public void Draw(Batch batch) {

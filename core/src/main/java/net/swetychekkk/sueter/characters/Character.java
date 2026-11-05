@@ -15,8 +15,12 @@ public class Character {
     Animation<TextureRegion> walkAnimation;
     Texture chargingSheet;
     Animation<TextureRegion> chargingAnimation;
+    Texture lightningSheet;
+    Animation<TextureRegion> lightningAnimation;
     float walkStateTime = 0f;    // таймер ходьбы
     float chargeStateTime = 0f;  // таймер зарядки, отдельный чтобы анимации не сбивали друг друга
+    float lightningStateTime = 0f; // таймер анимации молнии
+    boolean isLightning = false;   // играет ли сейчас анимация запуска молнии
 
     private enum AnimState { IDLE, WALK, CHARGE }
     private AnimState animState = AnimState.IDLE; // какая анимация играет сейчас
@@ -53,8 +57,39 @@ public class Character {
         }
 
         chargingAnimation = new Animation<>(0.15f, chargingFrames);
+
+        // запуск молнии: 17 кадров, лист 256x320 -> кадры 64x64, сетка 4 столбца x 5 рядов
+        lightningSheet = new Texture("lighting-sprite.png");
+        TextureRegion[][] lightningTmp = TextureRegion.split(lightningSheet, 64, 64);
+        TextureRegion[] lightningFrames = new TextureRegion[17]; // 17 кадров
+        int lightningIndex = 0;
+        for (int i = 0; i < lightningTmp.length && lightningIndex < 17; i++) {      // ряды
+            for (int j = 0; j < lightningTmp[i].length && lightningIndex < 17; j++) { // столбцы
+                lightningFrames[lightningIndex++] = lightningTmp[i][j];
+            }
+        }
+
+        // проигрываем один раз, без зацикливания
+        lightningAnimation = new Animation<>(0.07f, lightningFrames);
+        lightningAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+    }
+
+    /** Запускает анимацию молнии с первого кадра. */
+    public void startLightning() {
+        isLightning = true;
+        lightningStateTime = 0f;
+    }
+
+    public boolean isLightningPlaying() {
+        return isLightning;
     }
     public void Draw(Batch batch, float delta, ScreenGame screenGame) {
+        // 0. пока играет запуск молнии - показываем только эту анимацию
+        if (isLightning) {
+            LightningAnimation(batch);
+            return;
+        }
+
         // 1. решаем, какая анимация должна играть сейчас
         AnimState newState;
         if (isMoving) {
@@ -116,17 +151,52 @@ public class Character {
             frameToDraw.getRegionHeight() * sizeModify);
     }
 
-    public void RecalcMoves(int SCREEN_WIDTH, int SCREEN_HEIGHT, float delta) {
-        boolean isMovingForward = Gdx.input.isKeyPressed(Input.Keys.D);
-        boolean isMovingBackward = Gdx.input.isKeyPressed(Input.Keys.A);
-        isMoving = (isMovingBackward || isMovingForward) && canMove;
+    public void LightningAnimation(Batch batch) {
+        lightningStateTime += Gdx.graphics.getDeltaTime();
+        TextureRegion currentFrame = lightningAnimation.getKeyFrame(lightningStateTime, false);
 
+        TextureRegion frameToDraw = new TextureRegion(currentFrame);
+        frameToDraw.flip(flipX, false);
 
-        if (isMovingForward && x+64*2 < SCREEN_WIDTH && canMove) {
-            x+=200f*delta;
+        batch.draw(frameToDraw, x, y,
+            frameToDraw.getRegionWidth()  * sizeModify,
+            frameToDraw.getRegionHeight() * sizeModify);
+
+        // анимация проиграна до конца -> возвращаемся к обычному состоянию
+        if (lightningAnimation.isAnimationFinished(lightningStateTime)) {
+            isLightning = false;
+            lightningStateTime = 0f;
+        }
+    }
+
+    public void RecalcMoves(int SCREEN_WIDTH, int SCREEN_HEIGHT, float delta, boolean direction, boolean moving) {
+        // во время запуска молнии персонаж стоит на месте
+        if (isLightning) {
+            isMoving = false;
+            return;
+        }
+
+        isMoving = false;
+        if (canMove && moving) {
+            if (direction && x + 64 * 2 < SCREEN_WIDTH) {
+                moveForward(delta);
+            } else if (!direction && x + 42 > 0) {
+                moveBackward(delta);
+            }
+        }
+    }
+
+    public void moveForward(float delta) {
+        if (canMove) {
+            isMoving = true;
+            x += 200f * delta;
             flipX = false;
-        } else if (isMovingBackward && x+42 > 0 && canMove) {
-            x-=200f*delta;
+        }
+    }
+    public void moveBackward(float delta) {
+        if (canMove) {
+            isMoving = true;
+            x -= 200f * delta;
             flipX = true;
         }
     }
@@ -135,9 +205,12 @@ public class Character {
 
     public float getY() {return y;}
 
+    public boolean isFlipX() {return flipX;}
+
     public void dispose() {
         standingTexture.dispose();
         walkSheet.dispose();
         chargingSheet.dispose();
+        lightningSheet.dispose();
     }
 }

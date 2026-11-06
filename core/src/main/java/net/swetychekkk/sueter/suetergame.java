@@ -42,6 +42,11 @@ public class suetergame extends Game {
 
     @Override
     public void dispose() {
+        if (screen != null) {
+            screen.dispose();
+        }
+        super.dispose();
         batch.dispose();
+        net.swetychekkk.sueter.assets.Animations.disposeAll();
     }
 }

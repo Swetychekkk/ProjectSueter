@@ -1,12 +1,15 @@
 package net.swetychekkk.sueter.characters;
 
-import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Batch;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.math.Vector;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
 public abstract class Enemy {
+    private static final float HIT_FLASH_TIME = 0.12f;
+
     protected final float maxHealth;
     protected final float healTime;
     protected final float healCoeff;
@@ -14,23 +17,179 @@ public abstract class Enemy {
     protected Vector2 position;
     protected float health;
     protected float speed;
-    protected final Texture texture;
+
+    /** Базовая анимация ходьбы. Приходит из конструктора наследника. */
+    protected final Animation<TextureRegion> walkAnimation;
+    protected float walkStateTime = 0f;
+    /** Куда смотрит NPC: true — влево, false — вправо. */
+    protected boolean flipX = false;
+
+    /** Во сколько раз растягивается кадр при отрисовке (и, соответственно, хитбокс). */
+    protected float drawScale = 3f;
+
+    private final float frameWidth;
+    private final float frameHeight;
+
+    private final Rectangle bounds = new Rectangle();
+    private final Color tint = new Color(Color.WHITE);
 
     private float healTimer = 0f;
+    private float hitFlashTimer = 0f;
+    private boolean dead = false;
+    protected boolean isIdle = true;
 
-    public Enemy(float x, float y, float maxHealth, Texture texture, float healthTime, float healCoeff, float speed) {
-        this.position = new Vector2(x,y);
-
+    public Enemy(float x, float y, float maxHealth, Animation<TextureRegion> walkAnimation,
+                 float healthTime, float healCoeff, float speed) {
+        this.position = new Vector2(x, y);
         this.maxHealth = maxHealth;
         this.health = maxHealth;
-        this.texture = texture;
+        this.walkAnimation = walkAnimation;
         this.healTime = healthTime;
         this.healCoeff = healCoeff;
         this.speed = speed;
+
+        TextureRegion firstFrame = walkAnimation.getKeyFrame(0f);
+        this.frameWidth = firstFrame.getRegionWidth();
+        this.frameHeight = firstFrame.getRegionHeight();
     }
 
-    public void takeDamage(float damage) {
-        health -= damage;
+    /**
+     * Наносит урон. Возвращает фактически нанесённый урон
+     * (0, если враг уже мёртв или урон неположительный).
+     */
+    public float takeDamage(float damage) {
+        if (dead || damage <= 0f) return 0f;
+
+        float healthBefore = health;
+        health = Math.max(0f, health - damage);
+        healTimer = 0f;          // получение урона сбрасывает накопление регенерации
+        hitFlashTimer = HIT_FLASH_TIME;
+
+        if (health <= 0f) {
+            dead = true;
+        }
+
+        return healthBefore - health;
+    }
+
+    /**
+     * Тик врага: двигает кадр анимации и обновляет эффекты.
+     * Если переопределяешь в наследнике — вызывай super.update(delta).
+     */
+    public void update(float delta) {
+        walkStateTime += delta;
+
+        if (hitFlashTimer > 0f) {
+            hitFlashTimer = Math.max(0f, hitFlashTimer - delta);
+        }
+    }
+
+    public boolean isDead() {
+        return dead;
+    }
+
+    public boolean isAlive() {
+        return !dead;
+    }
+
+    public float getHealth() {
+        return health;
+    }
+
+    public float getMaxHealth() {
+        return maxHealth;
+    }
+
+    /** 0..1 — удобно для полоски здоровья над врагом. */
+    public float getHealthPercent() {
+        return maxHealth <= 0f ? 0f : health / maxHealth;
+    }
+
+    /**
+     * Цвет отрисовки. При получении урона на пару кадров становится красноватым.
+     * В конце draw() не забудь вернуть {@code batch.setColor(Color.WHITE)}.
+     */
+    public Color getTint() {
+        return hitFlashTimer > 0f ? tint.set(1f, 0.35f, 0.35f, 1f) : tint.set(Color.WHITE);
+    }
+
+    /**
+     * Рисует текущий кадр базовой анимации.
+     * Направление влево/вправо задаётся через {@link #flipX} или {@link #faceDirection(float)}.
+     */
+    public void draw(Batch batch) {
+        TextureRegion frame = walkAnimation.getKeyFrame(walkStateTime, true);
+        float width = getWidth();
+        float height = getHeight();
+
+        if (isIdle) {
+            frame = walkAnimation.getKeyFrame(0, false);
+        }
+
+        batch.setColor(getTint());
+        batch.draw(frame.getTexture(),
+            position.x, position.y, width, height,
+            frame.getRegionX(), frame.getRegionY(), frame.getRegionWidth(), frame.getRegionHeight(),
+            flipX, false);
+        batch.setColor(Color.WHITE);
+    }
+
+    /** Разворачивает NPC в сторону направления движения по X. */
+    protected void faceDirection(float dx) {
+        if (dx > 0f) {
+            flipX = false;
+        } else if (dx < 0f) {
+            flipX = true;
+        }
+    }
+
+    public boolean isFlipX() {
+        return flipX;
+    }
+
+    public void setFlipX(boolean flipX) {
+        this.flipX = flipX;
+    }
+
+    /** Хитбокс врага в мировых координатах. Возвращается общий объект — не сохранять ссылку. */
+    public Rectangle getBounds() {
+        return bounds.set(position.x, position.y, getWidth(), getHeight());
+    }
+
+    public float getWidth() {
+        return frameWidth * drawScale;
+    }
+
+    public float getHeight() {
+        return frameHeight * drawScale;
+    }
+
+    /**
+     * Доля ширины кадра, которую занимает видимое тело (без прозрачных полей).
+     * У спрайтов часто куча пустого места по краям — если NPC останавливается
+     * по полной ширине кадра, он стоит слишком далеко от игрока.
+     */
+    protected float bodyWidthFactor = 0.45f;
+
+    /** Ширина видимой части спрайта — по ней NPC держит дистанцию. */
+    public float getBodyWidth() {
+        return getWidth() * bodyWidthFactor;
+    }
+
+    public float getX() {
+        return position.x;
+    }
+
+    public float getY() {
+        return position.y;
+    }
+
+    public float getCenterX() {
+        return position.x + getWidth() / 2f;
+    }
+
+    public float getCenterY() {
+        return position.y + getHeight() / 2f;
     }
 
     protected void setPosition(float x, float y) {
@@ -39,6 +198,10 @@ public abstract class Enemy {
     }
 
     public void heal(float delta) {
+
+        if (dead) {
+            return;
+        }
 
         if (health >= maxHealth) {
             return;
@@ -58,8 +221,13 @@ public abstract class Enemy {
         }
     }
 
+    /**
+     * Текстуры анимаций общие и живут в {@link net.swetychekkk.sueter.assets.Animations},
+     * поэтому здесь освобождать нечего. Метод оставлен для будущих ресурсов наследников.
+     */
+    public void dispose() {
+    }
+
+    /** Логика перемещения — своя у каждого наследника. */
     public abstract void move(Character character, float delta);
-
-    public abstract void draw(Batch batch);
-
 }

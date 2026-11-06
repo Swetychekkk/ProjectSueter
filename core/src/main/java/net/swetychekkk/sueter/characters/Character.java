@@ -24,6 +24,7 @@ public class Character {
 
     protected float maxHealth = 300f;
     protected float health;
+    public float speed = 200f;
 
     private enum AnimState { IDLE, WALK, CHARGE }
     private AnimState animState = AnimState.IDLE; // какая анимация играет сейчас
@@ -201,14 +202,14 @@ public class Character {
     public void moveForward(float delta) {
         if (canMove) {
             isMoving = true;
-            x += 200f * delta;
+            x += speed * delta;
             flipX = false;
         }
     }
     public void moveBackward(float delta) {
         if (canMove) {
             isMoving = true;
-            x -= 200f * delta;
+            x -= speed * delta;
             flipX = true;
         }
     }
@@ -216,6 +217,25 @@ public class Character {
     public float getX() {return x;}
 
     public float getY() {return y;}
+
+    /** Ширина персонажа в мировых координатах — нужна NPC, чтобы держать дистанцию. */
+    public float getWidth() {
+        return walkAnimation.getKeyFrame(0f).getRegionWidth() * sizeModify;
+    }
+
+    public float getHeight() {
+        return walkAnimation.getKeyFrame(0f).getRegionHeight() * sizeModify;
+    }
+
+    /**
+     * Доля ширины кадра, которую занимает видимое тело (без прозрачных полей).
+     * Нужна NPC, чтобы держать дистанцию по видимым краям, а не по пустым полям спрайта.
+     */
+    private static final float BODY_WIDTH_FACTOR = 0.45f;
+
+    public float getBodyWidth() {
+        return getWidth() * BODY_WIDTH_FACTOR;
+    }
 
     public boolean isFlipX() {return flipX;}
 

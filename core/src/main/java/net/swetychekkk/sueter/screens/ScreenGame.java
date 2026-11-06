@@ -5,6 +5,10 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 
 import net.swetychekkk.sueter.characters.Boynextdoor;
@@ -16,6 +20,7 @@ import net.swetychekkk.sueter.elements.Fonts;
 import net.swetychekkk.sueter.elements.ProgressBar;
 import net.swetychekkk.sueter.elements.UiHandler;
 import net.swetychekkk.sueter.suetergame;
+import net.swetychekkk.sueter.systems.CombatSystem;
 import net.swetychekkk.sueter.wiggleTracker;
 
 public class ScreenGame implements Screen {
@@ -24,11 +29,12 @@ public class ScreenGame implements Screen {
     UiHandler uiHandler;
     Character character = new Character();
     Texture backgroundTexture;
-    Enemy boynextdoor;
+    Array<Enemy> enemies = new Array<>();
     Projectile lightningBolt;
     int SCR_HEIGHT = net.swetychekkk.sueter.suetergame.SCR_HEIGHT;
     int SCR_WIDTH = net.swetychekkk.sueter.suetergame.SCR_WIDTH;
     private boolean lightningKeyWasDown = false;
+    private final GlyphLayout enemyHealthLayout = new GlyphLayout();
 
     private float progress = 0f;
 
@@ -41,16 +47,16 @@ public class ScreenGame implements Screen {
         Fonts.load();
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
         uiHandler = new UiHandler(SCR_WIDTH, SCR_HEIGHT, suetergame);
-        backgroundTexture = new Texture("background.jpg");
+        backgroundTexture = new Texture("background.png");
         lightningBolt = new Projectile("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
 
-        boynextdoor = new Boynextdoor(0,140);
+        enemies.add(new Boynextdoor(1000f,140));
     }
 
     @Override
     public void render(float delta) {
 
-        wiggleTracker.updateProgress(delta, uiHandler.progressBar);
+        wiggleTracker.updateProgress(delta, uiHandler.progressBar, uiHandler);
 
 
         lightningBolt.update(delta);
@@ -63,13 +69,19 @@ public class ScreenGame implements Screen {
 
         character.RecalcMoves(SCR_WIDTH, SCR_HEIGHT, delta, moveRightPressed, (moveLeftPressed||moveRightPressed));
 
+        updateEnemies(delta);
+
+        // молния бьёт по врагам, попавшим в её хитбокс
+        CombatSystem.resolve(lightningBolt, enemies);
+        CombatSystem.removeDead(enemies);
+
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
 
         suetergame.batch.begin();
         suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
-        uiHandler.Draw();
-        boynextdoor.move(character, delta);
-        boynextdoor.draw(suetergame.batch);
+        for (int i = 0; i < enemies.size; i++) {
+            enemies.get(i).draw(suetergame.batch);
+        }
 
         boolean isLaunching = Gdx.input.isKeyPressed(Input.Keys.E) || uiHandler.lightButton.isTouched();
         if (isLaunching && !lightningKeyWasDown && !lightningBolt.isActive() && uiHandler.progressBar.progress >= 0.3f) {
@@ -79,9 +91,19 @@ public class ScreenGame implements Screen {
         }
         lightningKeyWasDown = isLaunching;
 
+        if (uiHandler.bootsAbility.isTouched()) {
+            character.speed = 1.8f*200;
+        }
+
 
         character.Draw(suetergame.batch, delta, this);
         lightningBolt.draw(suetergame.batch); // молния поверх персонажа
+
+        // жизни NPC рисуем последними, чтобы их не перекрывал игрок/молния
+        for (int i = 0; i < enemies.size; i++) {
+            drawEnemyHealth(suetergame.batch, enemies.get(i));
+        }
+        uiHandler.Draw();
         suetergame.batch.end();
     }
 
@@ -107,7 +129,45 @@ public class ScreenGame implements Screen {
 
     @Override
     public void dispose() {
+        for (int i = 0; i < enemies.size; i++) {
+            enemies.get(i).dispose();
+        }
+        enemies.clear();
+        character.dispose();
+        backgroundTexture.dispose();
         lightningBolt.dispose();
+    }
+
+    /** Обновляет всех врагов: визуальные эффекты + движение к персонажу. */
+    private void updateEnemies(float delta) {
+        for (int i = 0; i < enemies.size; i++) {
+            Enemy enemy = enemies.get(i);
+            enemy.update(delta);
+            enemy.move(character, delta);
+        }
+    }
+
+    /** Рисует "жизни" врага текстом по центру над ним. */
+    private void drawEnemyHealth(Batch batch, Enemy enemy) {
+        BitmapFont font = Fonts.enemyHp;
+
+        String text = (int) Math.ceil(enemy.getHealth()) + " / " + (int) enemy.getMaxHealth();
+        enemyHealthLayout.setText(font, text);
+
+        float textX = enemy.getCenterX() - enemyHealthLayout.width / 2f;
+        float textY = enemy.getY() + enemy.getHeight() + enemyHealthLayout.height + 6f;
+
+        float hp = enemy.getHealthPercent();
+        if (hp > 0.6f) {
+            font.setColor(Color.GREEN);
+        } else if (hp > 0.3f) {
+            font.setColor(Color.YELLOW);
+        } else {
+            font.setColor(Color.RED);
+        }
+        font.draw(batch, enemyHealthLayout, textX, textY);
+
+        font.setColor(Color.WHITE);
     }
 
 

@@ -13,6 +13,7 @@ public class UiHandler {
     public Button lightButton;
     public ProgressBar progressBar;
     public ProgressBar healthBar;
+    public ImageButton bootsAbility;
     public float progress;
 
     Pixmap pm;
@@ -32,11 +33,21 @@ public class UiHandler {
         rightButton = new Button(205f, 30f, suetergame.camera, Fonts.button);
         lightButton = new Button(SCR_WIDTH-185f, 30f, suetergame.camera, Fonts.button);
 
+        bootsAbility = new ImageButton(SCR_WIDTH-74, SCR_HEIGHT-74, suetergame.camera, Fonts.button, new Texture("ability/boots.png"));
+        bootsAbility.sizeModifyer = 2;
+
         pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pm.setColor(Color.WHITE);
         pm.fill();
         whitePixel = new Texture(pm);
         pm.dispose();
+    }
+
+    /** Лежит ли конкретный палец на каком-нибудь элементе управления. */
+    public boolean isTouchOnUi(int pointer) {
+        return leftButton.isTouchedBy(pointer)
+            || rightButton.isTouchedBy(pointer)
+            || lightButton.isTouchedBy(pointer);
     }
 
     public void Draw() {
@@ -55,5 +66,7 @@ public class UiHandler {
         rightButton.drawText(suetergame.batch, ">", Color.WHITE);
         lightButton.Draw(suetergame.batch);
         lightButton.drawText(suetergame.batch, "<E>", Color.WHITE);
+        bootsAbility.Draw(suetergame.batch);
+
     }
 }

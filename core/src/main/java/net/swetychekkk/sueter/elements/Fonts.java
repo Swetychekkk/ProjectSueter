@@ -9,14 +9,16 @@ public final class Fonts {
     public static BitmapFont button;   // крупный — для кнопок
     public static BitmapFont small;    // мелкий — для полосы
     public static BitmapFont title;    // очень крупный — для заголовков
+    public static BitmapFont enemyHp;  // мелкий, но с чёрной обводкой — для жизней NPC
 
     public static void load() {
-        button = generate(45);
-        small  = generate(30);
-        title  = generate(72);
+        button  = generate(45, 0f);
+        small   = generate(30, 0f);
+        title   = generate(72, 0f);
+        enemyHp = generate(30, 2f);
     }
 
-    private static BitmapFont generate(int size) {
+    private static BitmapFont generate(int size, float borderWidth) {
         FreeTypeFontGenerator gen =
             new FreeTypeFontGenerator(Gdx.files.internal("fonts/PixelOperator.ttf"));
         FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
@@ -26,6 +28,10 @@ public final class Fonts {
             + "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
         p.minFilter = Texture.TextureFilter.Nearest;
         p.magFilter = Texture.TextureFilter.Nearest;
+        if (borderWidth > 0f) {
+            p.borderWidth = borderWidth;
+            p.borderColor = com.badlogic.gdx.graphics.Color.BLACK;
+        }
         BitmapFont f = gen.generateFont(p);
         gen.dispose();
         return f;
@@ -35,5 +41,6 @@ public final class Fonts {
         button.dispose();
         small.dispose();
         title.dispose();
+        enemyHp.dispose();
     }
 }

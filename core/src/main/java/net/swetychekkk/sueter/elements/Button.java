@@ -40,17 +40,28 @@ public class Button {
     }
 
     /**
-     * Возвращает true, если палец/ЛКМ удерживается именно внутри кнопки.
+     * Возвращает true, если конкретный палец (pointer) удерживается внутри кнопки.
      * Координаты экрана переводятся в мировые координаты камеры прямо здесь.
      */
-    public boolean isTouched() {
-        if (!Gdx.input.isTouched()) return false;
+    public boolean isTouchedBy(int pointer) {
+        if (!Gdx.input.isTouched(pointer)) return false;
 
-        touchPoint.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
+        touchPoint.set(Gdx.input.getX(pointer), Gdx.input.getY(pointer), 0f);
         camera.unproject(touchPoint);
 
         return touchPoint.x >= x && touchPoint.x <= x + joystickWIDTH
             && touchPoint.y >= y && touchPoint.y <= y + joystickHEIGHT;
+    }
+
+    /**
+     * Возвращает true, если любой палец/ЛКМ удерживается именно внутри кнопки.
+     * Перебираем все указатели, иначе на Android мы видим только первый палец.
+     */
+    public boolean isTouched() {
+        for (int pointer = 0; pointer < Gdx.input.getMaxPointers(); pointer++) {
+            if (isTouchedBy(pointer)) return true;
+        }
+        return false;
     }
 
     public void Draw(Batch batch) {

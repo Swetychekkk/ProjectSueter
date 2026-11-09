@@ -41,6 +41,8 @@ public class Character {
     float x = 0;
     float y = 140;
     boolean flipX = false;
+    private boolean isJumping = false;
+    private float jumpingTimepoint = -6.3f;
     private boolean isMoving;
     public boolean isHiding;
     public boolean canMove = true;

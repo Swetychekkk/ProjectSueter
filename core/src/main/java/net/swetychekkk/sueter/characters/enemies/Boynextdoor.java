@@ -1,8 +1,10 @@
-package net.swetychekkk.sueter.characters;
+package net.swetychekkk.sueter.characters.enemies;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
 
 import net.swetychekkk.sueter.assets.Animations;
+import net.swetychekkk.sueter.characters.Character;
+import net.swetychekkk.sueter.characters.Enemy;
 
 /**
  * Обычный NPC: подходит к игроку и бьёт ногой.
@@ -43,7 +45,7 @@ public class Boynextdoor extends Enemy {
      * дотянулся → замах → удар → ждём, пока доиграет анимация → кулдаун.
      */
     @Override
-    public void updateCombat(Character target, float delta) {
+    public void updateCombat(net.swetychekkk.sueter.characters.Character target, float delta) {
         if (isDead() || target == null || target.isDead()) {
             if (isAttacking()) {
                 endAttack();

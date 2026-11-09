@@ -11,11 +11,12 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import net.swetychekkk.sueter.characters.Boynextdoor;
 import net.swetychekkk.sueter.characters.Character;
 import net.swetychekkk.sueter.characters.Enemy;
 import net.swetychekkk.sueter.characters.Lighting;
-import net.swetychekkk.sueter.characters.Telejka;
+import net.swetychekkk.sueter.characters.enemies.Boynextdoor;
+import net.swetychekkk.sueter.characters.enemies.Mfu666;
+import net.swetychekkk.sueter.characters.enemies.Telejka;
 import net.swetychekkk.sueter.elements.Fonts;
 import net.swetychekkk.sueter.elements.UiHandler;
 import net.swetychekkk.sueter.suetergame;
@@ -52,11 +53,11 @@ public class ScreenGame implements Screen {
         spawnInitialEnemies();
     }
 
-    /** Кого спавним при старте и после рестарта. */
     private void spawnInitialEnemies() {
-//        enemies.add(new Boynextdoor(1000f, 140f));
+        enemies.add(new Boynextdoor(1000f, 140f));
 //        enemies.add(new Boynextdoor(500f, 140f));
-        enemies.add(new Telejka(700f, 140f));
+//        enemies.add(new Telejka(700f, 140f));
+        enemies.add(new Mfu666(700f, 140f));
     }
 
     @Override
@@ -75,7 +76,6 @@ public class ScreenGame implements Screen {
 
         updateEnemies(delta);
 
-        // молния бьёт по врагам, попавшим в её хитбокс
         CombatSystem.resolve(lightningBolt, enemies);
         CombatSystem.removeDead(enemies);
 
@@ -104,7 +104,6 @@ public class ScreenGame implements Screen {
         character.Draw(suetergame.batch, delta, this);
         lightningBolt.draw(suetergame.batch); // молния поверх персонажа
 
-        // жизни NPC рисуем последними, чтобы их не перекрывал игрок/молния
         for (int i = 0; i < enemies.size; i++) {
             drawEnemyHealth(suetergame.batch, enemies.get(i));
         }

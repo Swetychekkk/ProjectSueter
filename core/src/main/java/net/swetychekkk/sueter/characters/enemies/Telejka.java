@@ -1,9 +1,11 @@
-package net.swetychekkk.sueter.characters;
+package net.swetychekkk.sueter.characters.enemies;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 
 import net.swetychekkk.sueter.assets.Animations;
+import net.swetychekkk.sueter.characters.Character;
+import net.swetychekkk.sueter.characters.Enemy;
 import net.swetychekkk.sueter.suetergame;
 
 /**
@@ -36,7 +38,7 @@ public class Telejka extends Enemy {
     }
 
     @Override
-    public void updateCombat(Character target, float delta) {
+    public void updateCombat(net.swetychekkk.sueter.characters.Character target, float delta) {
         if (isDead() || target == null || target.isDead()) {
             if (isAttacking()) {
                 endAttack();
@@ -81,7 +83,7 @@ public class Telejka extends Enemy {
         }
     }
     @Override
-    public void move(Character character, float delta) {
+    public void move(net.swetychekkk.sueter.characters.Character character, float delta) {
         if (!isAttacking()) {
             isIdle = true;
             return;
@@ -102,7 +104,7 @@ public class Telejka extends Enemy {
         setPosition(nextX, position.y);
     }
 
-    private boolean isInRadius(Character target) {
+    private boolean isInRadius(net.swetychekkk.sueter.characters.Character target) {
         float dx = target.getCenterX() - getCenterX();
         float dy = target.getCenterY() - getCenterY();
         return dx * dx + dy * dy <= DETECT_RADIUS * DETECT_RADIUS;

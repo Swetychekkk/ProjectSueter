@@ -17,7 +17,7 @@ import com.badlogic.gdx.utils.Array;
  * Попадания: у снаряда есть хитбокс, и он запоминает врагов, которых уже задел,
  * поэтому один и тот же враг не получает урон каждый кадр, пока снаряд лежит на нём.
  */
-public class Projectile {
+public class Lighting {
     private static final float SPAWN_DELAY = 0.2f;   // пауза, пока персонаж замахивается
     private static final float APPEAR_TIME = 0.16f;  // длительность появления
     private static final float FLICKER_TIME = 0.15f; // период мерцания (mirror по Y)
@@ -47,11 +47,11 @@ public class Projectile {
     private final Rectangle bounds = new Rectangle();
     private final Array<Enemy> hitEnemies = new Array<>();
 
-    public Projectile(String texturePath, float scale, float offsetX, float offsetY) {
+    public Lighting(String texturePath, float scale, float offsetX, float offsetY) {
         this(texturePath, scale, offsetX, offsetY, 60f);
     }
 
-    public Projectile(String texturePath, float scale, float offsetX, float offsetY, float damage) {
+    public Lighting(String texturePath, float scale, float offsetX, float offsetY, float damage) {
         this.texture = new Texture(texturePath);
         this.scale = scale;
         this.offsetX = offsetX;

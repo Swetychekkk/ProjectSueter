@@ -3,7 +3,7 @@ package net.swetychekkk.sueter.systems;
 import com.badlogic.gdx.utils.Array;
 
 import net.swetychekkk.sueter.characters.Enemy;
-import net.swetychekkk.sueter.characters.Projectile;
+import net.swetychekkk.sueter.characters.Lighting;
 
 /**
  * Разрешение попаданий снарядов по врагам.
@@ -21,7 +21,7 @@ public final class CombatSystem {
      *
      * @return количество засчитанных попаданий
      */
-    public static int resolve(Projectile projectile, Array<Enemy> enemies) {
+    public static int resolve(Lighting projectile, Array<Enemy> enemies) {
         if (projectile == null || !projectile.isActive()) return 0;
 
         int hits = 0;
@@ -43,7 +43,7 @@ public final class CombatSystem {
     }
 
     /** То же самое, но для массива снарядов. */
-    public static int resolve(Array<Projectile> projectiles, Array<Enemy> enemies) {
+    public static int resolve(Array<Lighting> projectiles, Array<Enemy> enemies) {
         int hits = 0;
         for (int i = 0; i < projectiles.size; i++) {
             hits += resolve(projectiles.get(i), enemies);

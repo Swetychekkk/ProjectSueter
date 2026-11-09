@@ -14,10 +14,9 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import net.swetychekkk.sueter.characters.Boynextdoor;
 import net.swetychekkk.sueter.characters.Character;
 import net.swetychekkk.sueter.characters.Enemy;
-import net.swetychekkk.sueter.characters.Projectile;
-import net.swetychekkk.sueter.elements.Button;
+import net.swetychekkk.sueter.characters.Lighting;
+import net.swetychekkk.sueter.characters.Telejka;
 import net.swetychekkk.sueter.elements.Fonts;
-import net.swetychekkk.sueter.elements.ProgressBar;
 import net.swetychekkk.sueter.elements.UiHandler;
 import net.swetychekkk.sueter.suetergame;
 import net.swetychekkk.sueter.systems.CombatSystem;
@@ -30,7 +29,7 @@ public class ScreenGame implements Screen {
     Character character = new Character();
     Texture backgroundTexture;
     Array<Enemy> enemies = new Array<>();
-    Projectile lightningBolt;
+    Lighting lightningBolt;
     int SCR_HEIGHT = net.swetychekkk.sueter.suetergame.SCR_HEIGHT;
     int SCR_WIDTH = net.swetychekkk.sueter.suetergame.SCR_WIDTH;
     private boolean lightningKeyWasDown = false;
@@ -48,40 +47,37 @@ public class ScreenGame implements Screen {
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
         uiHandler = new UiHandler(SCR_WIDTH, SCR_HEIGHT, suetergame);
         backgroundTexture = new Texture("background.png");
-        lightningBolt = new Projectile("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
+        lightningBolt = new Lighting("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
 
-        enemies.add(new Boynextdoor(1000f,140));
+        spawnInitialEnemies();
+    }
+
+    /** Кого спавним при старте и после рестарта. */
+    private void spawnInitialEnemies() {
+//        enemies.add(new Boynextdoor(1000f, 140f));
+//        enemies.add(new Boynextdoor(500f, 140f));
+        enemies.add(new Telejka(700f, 140f));
     }
 
     @Override
     public void render(float delta) {
+        character.update(delta);
+        lightningBolt.update(delta);
 
         wiggleTracker.updateProgress(delta, uiHandler.progressBar, uiHandler);
-
-
-        lightningBolt.update(delta);
-        uiHandler.healthBar.progress = 1f/character.getMaxHealth()* character.getHealth();
 
         character.canMove = !wiggleTracker.isCharging;
 
         boolean moveLeftPressed = uiHandler.leftButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.A);
-        boolean moveRightPressed = uiHandler.rightButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.D);;
+        boolean moveRightPressed = uiHandler.rightButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.D);
 
-        character.RecalcMoves(SCR_WIDTH, SCR_HEIGHT, delta, moveRightPressed, (moveLeftPressed||moveRightPressed));
+        character.RecalcMoves(SCR_WIDTH, SCR_HEIGHT, delta, moveRightPressed, (moveLeftPressed || moveRightPressed));
 
         updateEnemies(delta);
 
         // молния бьёт по врагам, попавшим в её хитбокс
         CombatSystem.resolve(lightningBolt, enemies);
         CombatSystem.removeDead(enemies);
-
-        ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
-
-        suetergame.batch.begin();
-        suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
-        for (int i = 0; i < enemies.size; i++) {
-            enemies.get(i).draw(suetergame.batch);
-        }
 
         boolean isLaunching = Gdx.input.isKeyPressed(Input.Keys.E) || uiHandler.lightButton.isTouched();
         if (isLaunching && !lightningKeyWasDown && !lightningBolt.isActive() && uiHandler.progressBar.progress >= 0.3f) {
@@ -92,9 +88,18 @@ public class ScreenGame implements Screen {
         lightningKeyWasDown = isLaunching;
 
         if (uiHandler.bootsAbility.isTouched()) {
-            character.speed = 1.8f*200;
+            character.speed = 1.8f * 200;
         }
 
+        uiHandler.healthBar.progress = 1f / character.getMaxHealth() * character.getHealth();
+
+        ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
+
+        suetergame.batch.begin();
+        suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
+        for (int i = 0; i < enemies.size; i++) {
+            enemies.get(i).draw(suetergame.batch);
+        }
 
         character.Draw(suetergame.batch, delta, this);
         lightningBolt.draw(suetergame.batch); // молния поверх персонажа
@@ -138,11 +143,12 @@ public class ScreenGame implements Screen {
         lightningBolt.dispose();
     }
 
-    /** Обновляет всех врагов: визуальные эффекты + движение к персонажу. */
+    /** Обновляет всех врагов: эффекты + атака + движение. */
     private void updateEnemies(float delta) {
         for (int i = 0; i < enemies.size; i++) {
             Enemy enemy = enemies.get(i);
             enemy.update(delta);
+            enemy.updateCombat(character, delta);
             enemy.move(character, delta);
         }
     }

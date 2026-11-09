@@ -6,12 +6,16 @@ import net.swetychekkk.sueter.elements.ProgressBar;
 import net.swetychekkk.sueter.elements.UiHandler;
 
 public class wiggleTracker {
+    /** Сколько ещё держим состояние "заряжается" после последнего движения пальца. */
+    private static final float CHARGE_HOLD_TIME = 0.2f;
+
     private float CHARGE_PER_PIXEL;
     private float DECAY_PER_SECOND;
     private float MOVE_THRESHOLD;
     private float lastMouseX, lastMouseY;
     private boolean pressFlag = false;
     private boolean canPress;
+    private float chargeHoldTimer = 0f;
     private int chargePointer = -1; // палец, которым сейчас "накручиваем" заряд (-1 = нет)
     public boolean isCharging;
 
@@ -54,6 +58,7 @@ public class wiggleTracker {
                 if (distance > MOVE_THRESHOLD) {
                     progressBar.progress += distance * CHARGE_PER_PIXEL;
                     chargingNow = true;
+                    chargeHoldTimer = CHARGE_HOLD_TIME;
                 }
             }
             lastMouseX = mx;
@@ -64,7 +69,17 @@ public class wiggleTracker {
             progressBar.progress -= DECAY_PER_SECOND * delta;
         }
 
-        isCharging = chargingNow;
+        // Держим "заряжается" ещё чуть-чуть после последнего движения.
+        // Без этого isCharging мигает каждый кадр (порог MOVE_THRESHOLD),
+        // из-за чего анимация зарядки постоянно сбрасывается на первый кадр.
+        if (chargingNow) {
+            isCharging = true;
+        } else if (chargeHoldTimer > 0f) {
+            chargeHoldTimer = Math.max(0f, chargeHoldTimer - delta);
+            isCharging = true;
+        } else {
+            isCharging = false;
+        }
 
         if (progressBar.progress < 0.8f) {
             canPress = true;
@@ -81,6 +96,7 @@ public class wiggleTracker {
     private void releasePointer() {
         chargePointer = -1;
         pressFlag = false;
+        chargeHoldTimer = 0f;
         isCharging = false;
     }
 }

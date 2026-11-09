@@ -38,12 +38,32 @@ public abstract class Enemy {
     private boolean dead = false;
     protected boolean isIdle = true;
 
+    // --- общие параметры атаки (наследник настраивает под себя) ---
+    protected float attackDamage = 25f;
+    protected float attackRange = 24f;      // запас дистанции сверх касания телами
+
+    // --- шаблон анимации атаки (необязательный) ---
+    /** Анимация удара. Если null — враг бьёт без своей анимации. */
+    protected Animation<TextureRegion> attackAnimation;
+    protected float attackStateTime = 0f;
+    private boolean attacking = false;
+
     public Enemy(float x, float y, float maxHealth, Animation<TextureRegion> walkAnimation,
                  float healthTime, float healCoeff, float speed) {
+        this(x, y, maxHealth, walkAnimation, healthTime, healCoeff, speed, null);
+    }
+
+    /**
+     * @param attackAnimation анимация удара (PlayMode.NORMAL), может быть null
+     */
+    public Enemy(float x, float y, float maxHealth, Animation<TextureRegion> walkAnimation,
+                 float healthTime, float healCoeff, float speed,
+                 Animation<TextureRegion> attackAnimation) {
         this.position = new Vector2(x, y);
         this.maxHealth = maxHealth;
         this.health = maxHealth;
         this.walkAnimation = walkAnimation;
+        this.attackAnimation = attackAnimation;
         this.healTime = healthTime;
         this.healCoeff = healCoeff;
         this.speed = speed;
@@ -65,6 +85,12 @@ public abstract class Enemy {
         healTimer = 0f;          // получение урона сбрасывает накопление регенерации
         hitFlashTimer = HIT_FLASH_TIME;
 
+        // получение урона прерывает атаку
+        if (attacking) {
+            onAttackInterrupted();
+        }
+        onHit(damage);
+
         if (health <= 0f) {
             dead = true;
         }
@@ -82,6 +108,95 @@ public abstract class Enemy {
         if (hitFlashTimer > 0f) {
             hitFlashTimer = Math.max(0f, hitFlashTimer - delta);
         }
+
+        updateAttackAnimation(delta);
+    }
+
+    // ==================== шаблоны атак ====================
+
+    /**
+     * Начать атаку: включает состояние атаки и запускает её анимацию.
+     * Вызывает наследник, когда решит, что пора бить.
+     */
+    protected void beginAttack() {
+        attacking = true;
+        attackStateTime = 0f;
+    }
+
+    /** Завершить или прервать атаку. */
+    protected void endAttack() {
+        attacking = false;
+        attackStateTime = 0f;
+    }
+
+    /** Идёт ли сейчас атака (по ней наследник может запрещать движение). */
+    public boolean isAttacking() {
+        return attacking;
+    }
+
+    /** Тик анимации атаки. Вызывается автоматически из {@link #update(float)}. */
+    protected void updateAttackAnimation(float delta) {
+        if (!attacking || attackAnimation == null) {
+            return;
+        }
+        attackStateTime += delta;
+        if (attackAnimation.isAnimationFinished(attackStateTime)) {
+            attackStateTime = attackAnimation.getAnimationDuration(); // держим последний кадр
+        }
+    }
+
+    /** Доиграла ли анимация атаки (true, если анимации нет). */
+    protected boolean isAttackAnimationFinished() {
+        return attackAnimation == null || attackAnimation.isAnimationFinished(attackStateTime);
+    }
+
+    /** Шаблон «снять хп»: общий для всех типов атак. */
+    protected void dealDamage(Character target) {
+        if (target != null && !target.isDead()) {
+            target.takeDamage(attackDamage);
+        }
+    }
+
+    /**
+     * Базовая атака — снять хп.
+     * Наследник переопределяет под свой тип: таран, плевок, рывок и т.д.
+     */
+    protected void attack(Character target) {
+        dealDamage(target);
+    }
+
+    /**
+     * Хук прерывания атаки уроном.
+     * База просто останавливает анимацию; наследник сбрасывает свои таймеры.
+     */
+    protected void onAttackInterrupted() {
+        endAttack();
+    }
+
+    /**
+     * Хук: по врагу прошёл урон.
+     * Наследник может наложить оглушение, отброс, сброс своих атак и т.п.
+     * По умолчанию ничего не делает.
+     */
+    protected void onHit(float damage) {
+    }
+
+    /** Повернуться к цели. */
+    protected void faceTarget(Character target) {
+        if (target != null) {
+            faceDirection(target.getCenterX() - getCenterX());
+        }
+    }
+
+    /** Механика боя — своя у каждого типа врага. */
+    public abstract void updateCombat(Character target, float delta);
+
+    /** Дотягивается ли враг до цели (по центрам тел, без прозрачных полей). */
+    protected boolean isInAttackRange(Character target) {
+        float dx = target.getCenterX() - getCenterX();
+        float dy = target.getCenterY() - getCenterY();
+        float reach = getBodyWidth() / 2f + target.getBodyWidth() / 2f + attackRange;
+        return dx * dx + dy * dy <= reach * reach;
     }
 
     public boolean isDead() {
@@ -118,13 +233,17 @@ public abstract class Enemy {
      * Направление влево/вправо задаётся через {@link #flipX} или {@link #faceDirection(float)}.
      */
     public void draw(Batch batch) {
-        TextureRegion frame = walkAnimation.getKeyFrame(walkStateTime, true);
+        TextureRegion frame;
+        if (attacking && attackAnimation != null) {
+            frame = attackAnimation.getKeyFrame(attackStateTime);
+        } else if (isIdle) {
+            frame = walkAnimation.getKeyFrame(0, false);
+        } else {
+            frame = walkAnimation.getKeyFrame(walkStateTime, true);
+        }
+
         float width = getWidth();
         float height = getHeight();
-
-        if (isIdle) {
-            frame = walkAnimation.getKeyFrame(0, false);
-        }
 
         batch.setColor(getTint());
         batch.draw(frame.getTexture(),

@@ -47,7 +47,8 @@ public class UiHandler {
     public boolean isTouchOnUi(int pointer) {
         return leftButton.isTouchedBy(pointer)
             || rightButton.isTouchedBy(pointer)
-            || lightButton.isTouchedBy(pointer);
+            || lightButton.isTouchedBy(pointer)
+            || bootsAbility.isTouchedBy(pointer);
     }
 
     public void Draw() {

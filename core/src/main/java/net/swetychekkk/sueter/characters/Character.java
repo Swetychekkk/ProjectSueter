@@ -2,6 +2,7 @@ package net.swetychekkk.sueter.characters;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -26,6 +27,14 @@ public class Character {
     protected float health;
     public float speed = 200f;
 
+    private static final float HIT_INVULNERABILITY = 0.7f; // неуязвимость после удара
+    private static final float HIT_FLASH_TIME = 0.15f;
+
+    private float invulnerabilityTimer = 0f;
+    private float hitFlashTimer = 0f;
+    private boolean dead = false;
+    private final Color tint = new Color(Color.WHITE);
+
     private enum AnimState { IDLE, WALK, CHARGE }
     private AnimState animState = AnimState.IDLE; // какая анимация играет сейчас
     int sizeModify = 3;
@@ -33,6 +42,7 @@ public class Character {
     float y = 140;
     boolean flipX = false;
     private boolean isMoving;
+    public boolean isHiding;
     public boolean canMove = true;
 
     public Character() {
@@ -87,6 +97,70 @@ public class Character {
         return health;
     }
 
+    /** Тик таймеров: неуязвимость и вспышка урона. */
+    public void update(float delta) {
+        if (invulnerabilityTimer > 0f) {
+            invulnerabilityTimer = Math.max(0f, invulnerabilityTimer - delta);
+        }
+        if (hitFlashTimer > 0f) {
+            hitFlashTimer = Math.max(0f, hitFlashTimer - delta);
+        }
+    }
+
+    /**
+     * Наносит урон игроку. Возвращает true, если удар прошёл
+     * (во время i-frames урон игнорируется).
+     */
+    public boolean takeDamage(float damage) {
+        if (dead || invulnerabilityTimer > 0f || damage <= 0f) {
+            return false;
+        }
+
+        health = Math.max(0f, health - damage);
+        invulnerabilityTimer = HIT_INVULNERABILITY;
+        hitFlashTimer = HIT_FLASH_TIME;
+
+        if (health <= 0f) {
+            dead = true;
+        }
+        return true;
+    }
+
+    public boolean isDead() {
+        return dead;
+    }
+
+    public boolean isInvulnerable() {
+        return invulnerabilityTimer > 0f;
+    }
+
+    /** Респавн после смерти. */
+    public void revive() {
+        health = maxHealth;
+        dead = false;
+        invulnerabilityTimer = 1.2f;
+        hitFlashTimer = 0f;
+        x = 0f;
+        y = 140f;
+        flipX = false;
+        isMoving = false;
+        canMove = true;
+        isLightning = false;
+        lightningStateTime = 0f;
+        animState = AnimState.IDLE;
+    }
+
+    /** Цвет отрисовки: красная вспышка от удара и мигание во время i-frames. */
+    public Color getTint() {
+        if (hitFlashTimer > 0f) {
+            return tint.set(1f, 0.35f, 0.35f, 1f);
+        }
+        if (invulnerabilityTimer > 0f) {
+            return tint.set(1f, 1f, 1f, 0.55f);
+        }
+        return tint.set(Color.WHITE);
+    }
+
     /** Запускает анимацию молнии с первого кадра. */
     public void startLightning() {
         isLightning = true;
@@ -97,9 +171,12 @@ public class Character {
         return isLightning;
     }
     public void Draw(Batch batch, float delta, ScreenGame screenGame) {
+        batch.setColor(getTint());
+
         // 0. пока играет запуск молнии - показываем только эту анимацию
         if (isLightning) {
             LightningAnimation(batch);
+            batch.setColor(Color.WHITE);
             return;
         }
 
@@ -150,6 +227,8 @@ public class Character {
 //                flipX, false
 //            );
         }
+
+        batch.setColor(Color.WHITE);
     }
 
     public void ChargeAnimation(Batch batch) {
@@ -225,6 +304,14 @@ public class Character {
 
     public float getHeight() {
         return walkAnimation.getKeyFrame(0f).getRegionHeight() * sizeModify;
+    }
+
+    public float getCenterX() {
+        return x + getWidth() / 2f;
+    }
+
+    public float getCenterY() {
+        return y + getHeight() / 2f;
     }
 
     /**

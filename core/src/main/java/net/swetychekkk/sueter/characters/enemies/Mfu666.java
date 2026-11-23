@@ -1,5 +1,8 @@
 package net.swetychekkk.sueter.characters.enemies;
 
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -20,6 +23,9 @@ public class Mfu666 extends Enemy {
     private final boolean[] projFlipped = new boolean[MAX_PROJECTILES];
     private int projCount = 0;
 
+    Pixmap pm;
+    private Texture whitePixel;
+
     private final TextureRegion projTexture;
     private final Rectangle projBounds = new Rectangle();
 
@@ -30,6 +36,12 @@ public class Mfu666 extends Enemy {
             Animations.load("Gritty Retro Office Copier.png", 256, 256, 1, 0.15f),
             20f, 0.3f, 60f);
         this.drawScale=0.8f;
+
+        pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pm.setColor(Color.WHITE);
+        pm.fill();
+        whitePixel = new Texture(pm);
+        pm.dispose();
 
         projTexture = Animations.load("cart_ss.png", 77, 77, 4, 0.15f).getKeyFrame(0f);
     }
@@ -61,8 +73,8 @@ public class Mfu666 extends Enemy {
     public void draw(Batch batch) {
         super.draw(batch);
         for (int i = 0; i < projCount; i++) {
-            batch.draw(projTexture, projX[i], projY[i],
-                PROJECTILE_SIZE, PROJECTILE_SIZE);
+            batch.draw(whitePixel, projX[i], projY[i],
+                60, 6);
         }
     }
 
@@ -76,8 +88,8 @@ public class Mfu666 extends Enemy {
 
     public void launchProj(Boolean isFlipped) {
         if (projCount < MAX_PROJECTILES) {
-            projX[projCount]=getCenterX();
-            projY[projCount]=getCenterY();
+            projX[projCount]=getCenterX()-60f;
+            projY[projCount]=getCenterY()+30f;
             projFlipped[projCount] = isFlipped;
 
             projCount++;

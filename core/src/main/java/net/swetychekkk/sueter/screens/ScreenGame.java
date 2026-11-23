@@ -29,6 +29,9 @@ public class ScreenGame implements Screen {
     UiHandler uiHandler;
     Character character = new Character();
     Texture backgroundTexture;
+    Texture pic7;
+    Texture pic8;
+    Texture pic9;
     Array<Enemy> enemies = new Array<>();
     Lighting lightningBolt;
     int SCR_HEIGHT = net.swetychekkk.sueter.suetergame.SCR_HEIGHT;
@@ -38,30 +41,38 @@ public class ScreenGame implements Screen {
 
     private float progress = 0f;
 
+//    GAME PROGRESS
+    private int level = 2;
+
     public ScreenGame(suetergame suetergame) {
         this.suetergame = suetergame;
     }
 
     @Override
     public void show() {
-        Fonts.load();
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
         uiHandler = new UiHandler(SCR_WIDTH, SCR_HEIGHT, suetergame);
-        backgroundTexture = new Texture("background.png");
+        backgroundTexture = new Texture("backgrounds/background.png");
+        pic7 = new Texture("backgrounds/store/pic7.jpeg");
+        pic8 = new Texture("backgrounds/store/pic8.jpeg");
+        pic9 = new Texture("backgrounds/store/pic9.jpeg");
         lightningBolt = new Lighting("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
 
         spawnInitialEnemies();
     }
 
     private void spawnInitialEnemies() {
-        enemies.add(new Boynextdoor(1000f, 140f));
+        switch (level) {
+            case 1: enemies.add(new Boynextdoor(1000f, 140f));
+        }
 //        enemies.add(new Boynextdoor(500f, 140f));
 //        enemies.add(new Telejka(700f, 140f));
-        enemies.add(new Mfu666(700f, 140f));
+//        enemies.add(new Mfu666(700f, 140f));
     }
 
     @Override
     public void render(float delta) {
+        //standart
         character.update(delta);
         lightningBolt.update(delta);
 
@@ -82,8 +93,8 @@ public class ScreenGame implements Screen {
         boolean isLaunching = Gdx.input.isKeyPressed(Input.Keys.E) || uiHandler.lightButton.isTouched();
         if (isLaunching && !lightningKeyWasDown && !lightningBolt.isActive() && uiHandler.progressBar.progress >= 0.3f) {
             uiHandler.progressBar.progress -= 0.3f;
-            character.startLightning(); // запускаем анимацию каста
-            lightningBolt.spawn(character.getX(), character.getY(), character.isFlipX()); // и выпускаем молнию
+            character.startLightning();
+            lightningBolt.spawn(character.getX(), character.getY(), character.isFlipX());
         }
         lightningKeyWasDown = isLaunching;
 
@@ -96,13 +107,20 @@ public class ScreenGame implements Screen {
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
 
         suetergame.batch.begin();
-        suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
+        switch (level) {
+            case 1: {
+                suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
+            }
+            case 2: {
+                suetergame.batch.draw(pic7, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
+            }
+        }
         for (int i = 0; i < enemies.size; i++) {
             enemies.get(i).draw(suetergame.batch);
         }
 
         character.Draw(suetergame.batch, delta, this);
-        lightningBolt.draw(suetergame.batch); // молния поверх персонажа
+        lightningBolt.draw(suetergame.batch);
 
         for (int i = 0; i < enemies.size; i++) {
             drawEnemyHealth(suetergame.batch, enemies.get(i));
@@ -142,7 +160,6 @@ public class ScreenGame implements Screen {
         lightningBolt.dispose();
     }
 
-    /** Обновляет всех врагов: эффекты + атака + движение. */
     private void updateEnemies(float delta) {
         for (int i = 0; i < enemies.size; i++) {
             Enemy enemy = enemies.get(i);
@@ -151,17 +168,13 @@ public class ScreenGame implements Screen {
             enemy.move(character, delta);
         }
     }
-
-    /** Рисует "жизни" врага текстом по центру над ним. */
     private void drawEnemyHealth(Batch batch, Enemy enemy) {
         BitmapFont font = Fonts.enemyHp;
 
         String text = (int) Math.ceil(enemy.getHealth()) + " / " + (int) enemy.getMaxHealth();
         enemyHealthLayout.setText(font, text);
-
         float textX = enemy.getCenterX() - enemyHealthLayout.width / 2f;
         float textY = enemy.getY() + enemy.getHeight() + enemyHealthLayout.height + 6f;
-
         float hp = enemy.getHealthPercent();
         if (hp > 0.6f) {
             font.setColor(Color.GREEN);
@@ -178,13 +191,7 @@ public class ScreenGame implements Screen {
 
 
     private void drawProgressBar() {
-        // фон бара
 
-        // заливка
-        // цвет плавно от красного к зелёному по мере заряда
-
-
-        // рамка (4 полоски)
 //        suetergame.batch.setColor(Color.WHITE);
 //        float t = 3f; // толщина
 //        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y,             BAR_W, t); // низ
@@ -192,7 +199,6 @@ public class ScreenGame implements Screen {
 //        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y,             t,     BAR_H); // лево
 //        suetergame.batch.draw(whitePixel, BAR_X + BAR_W - t, BAR_Y,             t,     BAR_H); // право
 
-        // текст
 //        font.setColor(Color.WHITE);
 //        font.draw(suetergame.batch, "Зажми ЛКМ и подвигай мышью", BAR_X, BAR_Y + BAR_H + 50);
 //        font.draw(suetergame.batch, String.format("%d%%", (int)(progress * 100f)), BAR_X, BAR_Y - 20);

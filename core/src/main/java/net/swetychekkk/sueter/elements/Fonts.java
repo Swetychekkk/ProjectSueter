@@ -11,7 +11,9 @@ public final class Fonts {
     public static BitmapFont title;    // очень крупный — для заголовков
     public static BitmapFont enemyHp;  // мелкий, но с чёрной обводкой — для жизней NPC
 
+    /** Загружает шрифты один раз (повторный вызов ничего не делает). */
     public static void load() {
+        if (button != null) return;
         button  = generate(45, 0f);
         small   = generate(30, 0f);
         title   = generate(72, 0f);
@@ -38,9 +40,10 @@ public final class Fonts {
     }
 
     public static void dispose() {
-        button.dispose();
-        small.dispose();
-        title.dispose();
-        enemyHp.dispose();
+        if (button  != null) button.dispose();
+        if (small   != null) small.dispose();
+        if (title   != null) title.dispose();
+        if (enemyHp != null) enemyHp.dispose();
+        button = small = title = enemyHp = null;
     }
 }

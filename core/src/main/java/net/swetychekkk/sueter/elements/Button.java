@@ -17,8 +17,8 @@ public class Button {
     private final Vector3 touchPoint = new Vector3();
     public float x;
     public float y;
-    short joystickWIDTH = 165;
-    short joystickHEIGHT = 77;
+    int joystickWIDTH = 165;
+    int joystickHEIGHT = 77;
     float strokeThickness = 3f;
     BitmapFont font;
     GlyphLayout layout;
@@ -37,6 +37,11 @@ public class Button {
         pm.fill();
         whitePixel = new Texture(pm);
         pm.dispose();
+    }
+
+    public void setWH(int width, int height) {
+        this.joystickWIDTH = width;
+        this.joystickHEIGHT = height;
     }
 
     /**

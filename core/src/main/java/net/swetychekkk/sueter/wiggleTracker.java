@@ -14,7 +14,7 @@ public class wiggleTracker {
     private float MOVE_THRESHOLD;
     private float lastMouseX, lastMouseY;
     private boolean pressFlag = false;
-    private boolean canPress;
+    public boolean canPress;
     private float chargeHoldTimer = 0f;
     private int chargePointer = -1; // палец, которым сейчас "накручиваем" заряд (-1 = нет)
     public boolean isCharging;

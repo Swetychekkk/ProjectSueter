@@ -43,6 +43,18 @@ public class ScreenGame implements Screen {
 
 //    GAME PROGRESS
     private int level = 2;
+    private Texture levelBackground;
+    private int backgroundLevel = -1;
+
+    private static String backgroundPath(int lvl) {
+        switch (lvl) {
+            case 1:  return "backgrounds/background.png";
+            case 2:  return "backgrounds/location1/Coridor.png";
+            case 3:  return "backgrounds/store/pic7.jpeg";
+            case 4:  return "backgrounds/store/pic9.jpeg";
+            default: return "backgrounds/background.png";
+        }
+    }
 
     public ScreenGame(suetergame suetergame) {
         this.suetergame = suetergame;
@@ -52,13 +64,9 @@ public class ScreenGame implements Screen {
     public void show() {
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
         uiHandler = new UiHandler(SCR_WIDTH, SCR_HEIGHT, suetergame);
-        backgroundTexture = new Texture("backgrounds/background.png");
-        pic7 = new Texture("backgrounds/store/pic7.jpeg");
-        pic8 = new Texture("backgrounds/store/pic8.jpeg");
-        pic9 = new Texture("backgrounds/store/pic9.jpeg");
         lightningBolt = new Lighting("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
 
-        spawnInitialEnemies();
+        setLevel(level);
     }
 
     private void spawnInitialEnemies() {
@@ -69,6 +77,23 @@ public class ScreenGame implements Screen {
 //        enemies.add(new Telejka(700f, 140f));
 //        enemies.add(new Mfu666(700f, 140f));
     }
+
+    public void setLevel(int newLevel) {
+        if (newLevel == level && levelBackground != null) return; // ничего не изменилось — выходим
+        level = newLevel;
+
+        if (backgroundLevel != level) {
+            if (levelBackground != null) levelBackground.dispose(); // освобождаем старую VRAM
+            levelBackground = new Texture(backgroundPath(level));
+            backgroundLevel = level;
+        }
+
+        for (int i = 0; i < enemies.size; i++) enemies.get(i).dispose();
+        enemies.clear();
+        spawnInitialEnemies();   // враги тоже только тут, а не в render
+    }
+
+    public int getLevel() { return level; }
 
     @Override
     public void render(float delta) {
@@ -107,16 +132,15 @@ public class ScreenGame implements Screen {
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
 
         suetergame.batch.begin();
-        switch (level) {
-            case 1: {
-                suetergame.batch.draw(backgroundTexture, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
-            }
-            case 2: {
-                suetergame.batch.draw(pic7, 0, 0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
-            }
+        if (levelBackground != null) {
+            suetergame.batch.draw(levelBackground, 0, 0, SCR_WIDTH, SCR_HEIGHT);
         }
         for (int i = 0; i < enemies.size; i++) {
             enemies.get(i).draw(suetergame.batch);
+        }
+        switch (level) {
+            case 2: wiggleTracker.canPress=false;
+            break;
         }
 
         character.Draw(suetergame.batch, delta, this);
@@ -151,12 +175,10 @@ public class ScreenGame implements Screen {
 
     @Override
     public void dispose() {
-        for (int i = 0; i < enemies.size; i++) {
-            enemies.get(i).dispose();
-        }
+        for (int i = 0; i < enemies.size; i++) enemies.get(i).dispose();
         enemies.clear();
         character.dispose();
-        backgroundTexture.dispose();
+        if (levelBackground != null) levelBackground.dispose();
         lightningBolt.dispose();
     }
 

@@ -12,6 +12,9 @@ public class ScreenMenu implements Screen {
     suetergame suetergame;
     Button playButton;
     Texture backgroundTexture;
+    float FADE_TIMER = 0;
+    int TextureID = 0;
+    float faderate = 1;
     public ScreenMenu(suetergame suetergame) {
         this.suetergame = suetergame;
     }
@@ -25,7 +28,18 @@ public class ScreenMenu implements Screen {
     @Override
     public void render(float delta) {
         suetergame.batch.begin();
-        suetergame.batch.draw(backgroundTexture, 0,0, net.swetychekkk.sueter.suetergame.SCR_WIDTH, net.swetychekkk.sueter.suetergame.SCR_HEIGHT);
+        if (FADE_TIMER <= 200) {
+            suetergame.batch.draw(backgroundTexture, 0,0, net.swetychekkk.sueter.suetergame.SCR_WIDTH*faderate, net.swetychekkk.sueter.suetergame.SCR_HEIGHT*faderate);
+            faderate += 0.01*delta;
+            FADE_TIMER += 20*delta;
+        } else {
+            FADE_TIMER = 0;
+            faderate=1;
+            switch (TextureID) {
+                case 0: {backgroundTexture = new Texture("backgrounds/winter.png"); TextureID=1; break;}
+                case 1: {backgroundTexture = new Texture("backgrounds/mainmenu.png"); TextureID = 0; break;}
+            }
+        }
         playButton.Draw(suetergame.batch);
         playButton.drawText(suetergame.batch, "Start new game", Color.WHITE);
 

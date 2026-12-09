@@ -92,6 +92,8 @@ public class Character {
         lightningAnimation.setPlayMode(Animation.PlayMode.NORMAL);
     }
 
+    public void setPan(float x) {this.x=x;}
+
     public float getMaxHealth() {
         return maxHealth;
     }
@@ -99,7 +101,6 @@ public class Character {
         return health;
     }
 
-    /** Тик таймеров: неуязвимость и вспышка урона. */
     public void update(float delta) {
         if (invulnerabilityTimer > 0f) {
             invulnerabilityTimer = Math.max(0f, invulnerabilityTimer - delta);
@@ -109,10 +110,6 @@ public class Character {
         }
     }
 
-    /**
-     * Наносит урон игроку. Возвращает true, если удар прошёл
-     * (во время i-frames урон игнорируется).
-     */
     public boolean takeDamage(float damage) {
         if (dead || invulnerabilityTimer > 0f || damage <= 0f) {
             return false;
@@ -136,7 +133,6 @@ public class Character {
         return invulnerabilityTimer > 0f;
     }
 
-    /** Респавн после смерти. */
     public void revive() {
         health = maxHealth;
         dead = false;
@@ -151,8 +147,6 @@ public class Character {
         lightningStateTime = 0f;
         animState = AnimState.IDLE;
     }
-
-    /** Цвет отрисовки: красная вспышка от удара и мигание во время i-frames. */
     public Color getTint() {
         if (hitFlashTimer > 0f) {
             return tint.set(1f, 0.35f, 0.35f, 1f);
@@ -163,7 +157,6 @@ public class Character {
         return tint.set(Color.WHITE);
     }
 
-    /** Запускает анимацию молнии с первого кадра. */
     public void startLightning() {
         isLightning = true;
         lightningStateTime = 0f;
@@ -174,15 +167,11 @@ public class Character {
     }
     public void Draw(Batch batch, float delta, ScreenGame screenGame) {
         batch.setColor(getTint());
-
-        // 0. пока играет запуск молнии - показываем только эту анимацию
         if (isLightning) {
             LightningAnimation(batch);
             batch.setColor(Color.WHITE);
             return;
         }
-
-        // 1. решаем, какая анимация должна играть сейчас
         AnimState newState;
         if (isMoving) {
             newState = AnimState.WALK;
@@ -191,8 +180,6 @@ public class Character {
         } else {
             newState = AnimState.IDLE;
         }
-
-        // 2. состояние сменилось (анимацию прервали) -> начинаем её с нуля
         if (newState != animState) {
             animState = newState;
             walkStateTime = 0f;
@@ -256,7 +243,6 @@ public class Character {
             frameToDraw.getRegionWidth()  * sizeModify,
             frameToDraw.getRegionHeight() * sizeModify);
 
-        // анимация проиграна до конца -> возвращаемся к обычному состоянию
         if (lightningAnimation.isAnimationFinished(lightningStateTime)) {
             isLightning = false;
             lightningStateTime = 0f;
@@ -264,7 +250,6 @@ public class Character {
     }
 
     public void RecalcMoves(int SCREEN_WIDTH, int SCREEN_HEIGHT, float delta, boolean direction, boolean moving) {
-        // во время запуска молнии персонаж стоит на месте
         if (isLightning) {
             isMoving = false;
             return;
@@ -299,7 +284,6 @@ public class Character {
 
     public float getY() {return y;}
 
-    /** Ширина персонажа в мировых координатах — нужна NPC, чтобы держать дистанцию. */
     public float getWidth() {
         return walkAnimation.getKeyFrame(0f).getRegionWidth() * sizeModify;
     }
@@ -315,11 +299,6 @@ public class Character {
     public float getCenterY() {
         return y + getHeight() / 2f;
     }
-
-    /**
-     * Доля ширины кадра, которую занимает видимое тело (без прозрачных полей).
-     * Нужна NPC, чтобы держать дистанцию по видимым краям, а не по пустым полям спрайта.
-     */
     private static final float BODY_WIDTH_FACTOR = 0.45f;
 
     public float getBodyWidth() {

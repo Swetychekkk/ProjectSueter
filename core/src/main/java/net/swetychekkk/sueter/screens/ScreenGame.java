@@ -18,6 +18,7 @@ import net.swetychekkk.sueter.characters.enemies.Boynextdoor;
 import net.swetychekkk.sueter.characters.enemies.Mfu666;
 import net.swetychekkk.sueter.characters.enemies.Telejka;
 import net.swetychekkk.sueter.elements.Fonts;
+import net.swetychekkk.sueter.elements.InteractionZone;
 import net.swetychekkk.sueter.elements.UiHandler;
 import net.swetychekkk.sueter.suetergame;
 import net.swetychekkk.sueter.systems.CombatSystem;
@@ -33,6 +34,7 @@ public class ScreenGame implements Screen {
     Texture pic8;
     Texture pic9;
     Array<Enemy> enemies = new Array<>();
+    Array<InteractionZone> interactionZones = new Array<>();
     Lighting lightningBolt;
     int SCR_HEIGHT = net.swetychekkk.sueter.suetergame.SCR_HEIGHT;
     int SCR_WIDTH = net.swetychekkk.sueter.suetergame.SCR_WIDTH;
@@ -50,7 +52,7 @@ public class ScreenGame implements Screen {
         switch (lvl) {
             case 1:  return "backgrounds/background.png";
             case 2:  return "backgrounds/location1/Coridor.png";
-            case 3:  return "backgrounds/store/pic7.jpeg";
+            case 3:  return "backgrounds/panelki.png";
             case 4:  return "backgrounds/store/pic9.jpeg";
             default: return "backgrounds/background.png";
         }
@@ -78,6 +80,21 @@ public class ScreenGame implements Screen {
 //        enemies.add(new Mfu666(700f, 140f));
     }
 
+    private void spawnLevelInteractions() {
+        switch (level) {
+            case 2:
+                interactionZones.add(new InteractionZone(
+                    1000f, 140f, 120f, 230f,
+                    "Enter",
+                    () -> {
+                        setLevel(3);
+                        character.setPan(20);
+                    }
+                ));
+                break;
+        }
+    }
+
     public void setLevel(int newLevel) {
         if (newLevel == level && levelBackground != null) return; // ничего не изменилось — выходим
         level = newLevel;
@@ -90,7 +107,11 @@ public class ScreenGame implements Screen {
 
         for (int i = 0; i < enemies.size; i++) enemies.get(i).dispose();
         enemies.clear();
-        spawnInitialEnemies();   // враги тоже только тут, а не в render
+        spawnInitialEnemies();
+
+        interactionZones.clear();
+        spawnLevelInteractions();
+        if (uiHandler != null) uiHandler.interactButton.setVisible(false);
     }
 
     public int getLevel() { return level; }
@@ -110,6 +131,7 @@ public class ScreenGame implements Screen {
 
         character.RecalcMoves(SCR_WIDTH, SCR_HEIGHT, delta, moveRightPressed, (moveLeftPressed || moveRightPressed));
 
+        updateInteractionZones();
         updateEnemies(delta);
 
         CombatSystem.resolve(lightningBolt, enemies);
@@ -140,11 +162,16 @@ public class ScreenGame implements Screen {
         }
         switch (level) {
             case 2: wiggleTracker.canPress=false;
+
             break;
         }
 
         character.Draw(suetergame.batch, delta, this);
         lightningBolt.draw(suetergame.batch);
+
+        for (int i = 0; i < interactionZones.size; i++) {
+            interactionZones.get(i).drawPrompt(suetergame.batch);
+        }
 
         for (int i = 0; i < enemies.size; i++) {
             drawEnemyHealth(suetergame.batch, enemies.get(i));
@@ -180,6 +207,13 @@ public class ScreenGame implements Screen {
         character.dispose();
         if (levelBackground != null) levelBackground.dispose();
         lightningBolt.dispose();
+    }
+
+    private void updateInteractionZones() {
+        uiHandler.interactButton.setVisible(false);
+        for (int i = 0; i < interactionZones.size; i++) {
+            if (interactionZones.get(i).update(character, uiHandler)) break;
+        }
     }
 
     private void updateEnemies(float delta) {

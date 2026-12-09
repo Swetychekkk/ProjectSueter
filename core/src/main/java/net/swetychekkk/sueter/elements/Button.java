@@ -24,6 +24,7 @@ public class Button {
     GlyphLayout layout;
     public Color strokeColor = Color.WHITE;
     public Color infillColor = new Color(0,0,0, 0.35f);
+    private boolean visible = true;
     public Button(float x, float y, Camera camera, BitmapFont font) {
         this.x=x;
         this.y=y;
@@ -49,7 +50,7 @@ public class Button {
      * Координаты экрана переводятся в мировые координаты камеры прямо здесь.
      */
     public boolean isTouchedBy(int pointer) {
-        if (!Gdx.input.isTouched(pointer)) return false;
+        if (!visible || !Gdx.input.isTouched(pointer)) return false;
 
         touchPoint.set(Gdx.input.getX(pointer), Gdx.input.getY(pointer), 0f);
         camera.unproject(touchPoint);
@@ -69,7 +70,16 @@ public class Button {
         return false;
     }
 
+    public void setVisible(boolean visible) {
+        this.visible = visible;
+    }
+
+    public boolean isVisible() {
+        return visible;
+    }
+
     public void Draw(Batch batch) {
+        if (!visible) return;
         drawButton(batch);
     }
 

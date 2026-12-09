@@ -34,6 +34,7 @@ public class UiHandler {
         rightButton = new Button(205f, 30f, suetergame.camera, Fonts.button);
         lightButton = new Button(SCR_WIDTH-185f, 30f, suetergame.camera, Fonts.button);
         interactButton = new Button(SCR_WIDTH-185f, 122, suetergame.camera, Fonts.button);
+        interactButton.setVisible(false);
 
         bootsAbility = new ImageButton(SCR_WIDTH-74, SCR_HEIGHT-74, suetergame.camera, Fonts.button, new Texture("ability/boots.png"));
         bootsAbility.sizeModifyer = 2;
@@ -50,6 +51,7 @@ public class UiHandler {
         return leftButton.isTouchedBy(pointer)
             || rightButton.isTouchedBy(pointer)
             || lightButton.isTouchedBy(pointer)
+            || interactButton.isTouchedBy(pointer)
             || bootsAbility.isTouchedBy(pointer);
     }
 
@@ -69,8 +71,10 @@ public class UiHandler {
         rightButton.drawText(suetergame.batch, ">", Color.WHITE);
         lightButton.Draw(suetergame.batch);
         lightButton.drawText(suetergame.batch, "<E>", Color.WHITE);
-        interactButton.Draw(suetergame.batch);
-        interactButton.drawText(suetergame.batch, "Interact", Color.WHITE);
+        if (interactButton.isVisible()) {
+            interactButton.Draw(suetergame.batch);
+            interactButton.drawText(suetergame.batch, "Interact", Color.WHITE);
+        }
         bootsAbility.Draw(suetergame.batch);
 
     }

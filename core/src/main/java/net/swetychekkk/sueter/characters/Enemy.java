@@ -22,7 +22,7 @@ public abstract class Enemy {
     protected final Animation<TextureRegion> walkAnimation;
     protected float walkStateTime = 0f;
     /** Куда смотрит NPC: true — влево, false — вправо. */
-    protected boolean flipX = false;
+    public boolean flipX = false;
 
     /** Во сколько раз растягивается кадр при отрисовке (и, соответственно, хитбокс). */
     protected float drawScale = 3f;
@@ -37,6 +37,21 @@ public abstract class Enemy {
     private float hitFlashTimer = 0f;
     private boolean dead = false;
     protected boolean isIdle = true;
+    protected boolean isDummy = false;
+
+    public void setDummy(boolean dummy) {
+        isDummy = dummy;
+        if (dummy) {
+            isIdle = true;
+            if (isAttacking()) {
+                onAttackInterrupted();
+            }
+        }
+    }
+
+    public boolean isDummy() {
+        return isDummy;
+    }
 
     // --- общие параметры атаки (наследник настраивает под себя) ---
     protected float attackDamage = 25f;

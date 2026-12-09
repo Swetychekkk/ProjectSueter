@@ -41,7 +41,7 @@ public class ScreenMenu implements Screen {
             }
         }
         playButton.Draw(suetergame.batch);
-        playButton.drawText(suetergame.batch, "Start new game", Color.WHITE);
+        playButton.drawText(suetergame.batch, "Новая игра", Color.WHITE);
 
         if (playButton.isTouched()) {
             suetergame.setScreenTo(new ScreenGame(suetergame));

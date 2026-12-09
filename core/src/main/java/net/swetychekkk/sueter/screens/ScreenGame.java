@@ -19,6 +19,7 @@ import net.swetychekkk.sueter.characters.enemies.Mfu666;
 import net.swetychekkk.sueter.characters.enemies.Telejka;
 import net.swetychekkk.sueter.elements.Fonts;
 import net.swetychekkk.sueter.elements.InteractionZone;
+import net.swetychekkk.sueter.elements.Subtitles;
 import net.swetychekkk.sueter.elements.UiHandler;
 import net.swetychekkk.sueter.suetergame;
 import net.swetychekkk.sueter.systems.CombatSystem;
@@ -36,6 +37,7 @@ public class ScreenGame implements Screen {
     Array<Enemy> enemies = new Array<>();
     Array<InteractionZone> interactionZones = new Array<>();
     Lighting lightningBolt;
+    Subtitles subtitles;
     int SCR_HEIGHT = net.swetychekkk.sueter.suetergame.SCR_HEIGHT;
     int SCR_WIDTH = net.swetychekkk.sueter.suetergame.SCR_WIDTH;
     private boolean lightningKeyWasDown = false;
@@ -44,13 +46,14 @@ public class ScreenGame implements Screen {
     private float progress = 0f;
 
 //    GAME PROGRESS
-    private int level = 2;
+    private int level = 1;
     private Texture levelBackground;
     private int backgroundLevel = -1;
+    private int progressflag = 0;
 
     private static String backgroundPath(int lvl) {
         switch (lvl) {
-            case 1:  return "backgrounds/background.png";
+            case 1:  return "backgrounds/roomv2.png";
             case 2:  return "backgrounds/location1/Coridor.png";
             case 3:  return "backgrounds/panelki.png";
             case 4:  return "backgrounds/store/pic9.jpeg";
@@ -67,13 +70,14 @@ public class ScreenGame implements Screen {
         wiggleTracker = new wiggleTracker(0.00002f, 0.03f, 2f);
         uiHandler = new UiHandler(SCR_WIDTH, SCR_HEIGHT, suetergame);
         lightningBolt = new Lighting("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
+        subtitles = new Subtitles(SCR_WIDTH, SCR_HEIGHT, suetergame.camera, Fonts.small);
 
         setLevel(level);
     }
 
     private void spawnInitialEnemies() {
         switch (level) {
-            case 1: enemies.add(new Boynextdoor(1000f, 140f));
+            case 3: enemies.add(new Boynextdoor(1000f, 140f));
         }
 //        enemies.add(new Boynextdoor(500f, 140f));
 //        enemies.add(new Telejka(700f, 140f));
@@ -85,10 +89,42 @@ public class ScreenGame implements Screen {
             case 2:
                 interactionZones.add(new InteractionZone(
                     1000f, 140f, 120f, 230f,
-                    "Enter",
+                    "Войти",
                     () -> {
-                        setLevel(3);
-                        character.setPan(20);
+//                        setLevel(3);
+                        subtitles.say("Я не хочу туда. На улице мокро, да и каточка в танках сама себя не доиграет!");
+//                        character.setPan(20);
+                    }
+                ));
+                break;
+            case 1:
+                interactionZones.add(new InteractionZone(
+                    20f, 140f, 50, 230f,
+                    "Выйти",
+                    () -> {
+                        setLevel(2);
+                        character.setPan(100);
+                        if (progressflag == 0) {
+                            Boynextdoor neighbor = new Boynextdoor(300f, 140f);
+                            neighbor.setDummy(true);
+                            neighbor.flipX=true;
+                            enemies.add(neighbor);
+                            subtitles.talk(
+                                "Сосед: Как ты надоел мне уже со своими дурацкими играми. Скоро провод тебе перережу, еще хоть один шумок.",
+                                "-Иди спи уже, не твое дело, 3 час ночи",
+                                "Сосед: Ну я тебе еще припомню, дружочек мой",
+                                "-Ага, конечно я перестану"
+                            );
+                            interactionZones.add(new InteractionZone(
+                                100f, 140f, 50, 230f,
+                                "Выйти",
+                                () -> {
+//                                    setLevel(1);
+//                                    progressflag = 1;
+//                                    character.setPan(90);
+                                }
+                            ));
+                        }
                     }
                 ));
                 break;
@@ -124,7 +160,9 @@ public class ScreenGame implements Screen {
 
         wiggleTracker.updateProgress(delta, uiHandler.progressBar, uiHandler);
 
-        character.canMove = !wiggleTracker.isCharging;
+        subtitles.update(delta);
+
+        character.canMove = !wiggleTracker.isCharging && !subtitles.isTalking();
 
         boolean moveLeftPressed = uiHandler.leftButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.A);
         boolean moveRightPressed = uiHandler.rightButton.isTouched() || Gdx.input.isKeyPressed(Input.Keys.D);
@@ -177,6 +215,7 @@ public class ScreenGame implements Screen {
             drawEnemyHealth(suetergame.batch, enemies.get(i));
         }
         uiHandler.Draw();
+        subtitles.draw(suetergame.batch);
         suetergame.batch.end();
     }
 

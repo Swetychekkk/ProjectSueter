@@ -39,6 +39,8 @@ public class Telejka extends Enemy {
 
     @Override
     public void updateCombat(net.swetychekkk.sueter.characters.Character target, float delta) {
+        if (isDummy) return;
+
         if (isDead() || target == null || target.isDead()) {
             if (isAttacking()) {
                 endAttack();
@@ -84,6 +86,11 @@ public class Telejka extends Enemy {
     }
     @Override
     public void move(net.swetychekkk.sueter.characters.Character character, float delta) {
+        if (isDummy) {
+            isIdle = true;
+            return;
+        }
+
         if (!isAttacking()) {
             isIdle = true;
             return;

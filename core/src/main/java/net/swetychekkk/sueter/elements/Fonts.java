@@ -14,15 +14,15 @@ public final class Fonts {
     /** Загружает шрифты один раз (повторный вызов ничего не делает). */
     public static void load() {
         if (button != null) return;
-        button  = generate(45, 0f);
-        small   = generate(30, 0f);
-        title   = generate(72, 0f);
-        enemyHp = generate(30, 2f);
+        button  = generate(30, 0f);
+        small   = generate(20, 0f);
+        title   = generate(57, 0f);
+        enemyHp = generate(20, 2f);
     }
 
     private static BitmapFont generate(int size, float borderWidth) {
         FreeTypeFontGenerator gen =
-            new FreeTypeFontGenerator(Gdx.files.internal("fonts/PixelOperator.ttf"));
+            new FreeTypeFontGenerator(Gdx.files.internal("fonts/PixeloidSans.otf"));
         FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
         p.size = size;
         p.characters = FreeTypeFontGenerator.DEFAULT_CHARS

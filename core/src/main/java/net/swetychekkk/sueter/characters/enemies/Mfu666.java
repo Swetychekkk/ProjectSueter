@@ -48,6 +48,8 @@ public class Mfu666 extends Enemy {
 
     @Override
     public void updateCombat(Character target, float delta) {
+        if (isDummy) return;
+
         if (isDead() || target == null || target.isDead()) {
             if (isAttacking()) {
                 endAttack();
@@ -117,7 +119,9 @@ public class Mfu666 extends Enemy {
 
     @Override
     public void move(Character character, float delta) {
-
+        if (isDummy) {
+            isIdle = true;
+        }
     }
 
     private boolean isInRadius(net.swetychekkk.sueter.characters.Character target) {

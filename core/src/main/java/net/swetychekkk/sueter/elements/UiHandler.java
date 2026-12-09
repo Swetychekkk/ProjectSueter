@@ -33,7 +33,7 @@ public class UiHandler {
         leftButton = new Button(20f, 30f, suetergame.camera, Fonts.button);
         rightButton = new Button(205f, 30f, suetergame.camera, Fonts.button);
         lightButton = new Button(SCR_WIDTH-185f, 30f, suetergame.camera, Fonts.button);
-        interactButton = new Button(SCR_WIDTH-185f, 122, suetergame.camera, Fonts.button);
+        interactButton = new Button(SCR_WIDTH-365f, 30, suetergame.camera, Fonts.button);
         interactButton.setVisible(false);
 
         bootsAbility = new ImageButton(SCR_WIDTH-74, SCR_HEIGHT-74, suetergame.camera, Fonts.button, new Texture("ability/boots.png"));

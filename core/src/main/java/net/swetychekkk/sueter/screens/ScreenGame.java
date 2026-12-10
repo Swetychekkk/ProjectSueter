@@ -71,6 +71,7 @@ public class ScreenGame implements Screen {
         uiHandler = new UiHandler(SCR_WIDTH, SCR_HEIGHT, suetergame);
         lightningBolt = new Lighting("lighting.png", 3f, 64 * 3 / 3 * 2.3f, 64 * 3 / 3);
         subtitles = new Subtitles(SCR_WIDTH, SCR_HEIGHT, suetergame.camera, Fonts.small);
+        character.setPan(500f);
 
         setLevel(level);
     }
@@ -98,6 +99,7 @@ public class ScreenGame implements Screen {
                 ));
                 break;
             case 1:
+                subtitles.talk("*громко кричит и проклянает напарников*", "*стуки в дверь*","*СТУЧИТ УСЕРДНЕЕ*", "ОПЯТЬ СОСЕД ОТВЛЕКАЕТ МЕНЯ ОТ ИГРЫ!!!! ЧТО ЕМУ НАДО ТАК ПОЗДНО!!!!!?!!");
                 interactionZones.add(new InteractionZone(
                     20f, 140f, 50, 230f,
                     "Выйти",
@@ -105,25 +107,10 @@ public class ScreenGame implements Screen {
                         setLevel(2);
                         character.setPan(100);
                         if (progressflag == 0) {
-                            Boynextdoor neighbor = new Boynextdoor(300f, 140f);
+                            Boynextdoor neighbor = new Boynextdoor(700f, 140f);
                             neighbor.setDummy(true);
                             neighbor.flipX=true;
                             enemies.add(neighbor);
-                            subtitles.talk(
-                                "Сосед: Как ты надоел мне уже со своими дурацкими играми. Скоро провод тебе перережу, еще хоть один шумок.",
-                                "-Иди спи уже, не твое дело, 3 час ночи",
-                                "Сосед: Ну я тебе еще припомню, дружочек мой",
-                                "-Ага, конечно я перестану"
-                            );
-                            interactionZones.add(new InteractionZone(
-                                100f, 140f, 50, 230f,
-                                "Выйти",
-                                () -> {
-//                                    setLevel(1);
-//                                    progressflag = 1;
-//                                    character.setPan(90);
-                                }
-                            ));
                         }
                     }
                 ));
@@ -199,8 +186,24 @@ public class ScreenGame implements Screen {
             enemies.get(i).draw(suetergame.batch);
         }
         switch (level) {
-            case 2: wiggleTracker.canPress=false;
-
+            case 2: {
+                wiggleTracker.canPress = false;
+                interactionZones.add(new InteractionZone(
+                    700f, 140f, 50f, 230f,
+                    "Поговорить",
+                    () -> {
+                        if (progressflag == 0) {subtitles.talk(
+                            "Сосед: Как ты надоел мне уже со своими дурацкими играми. Скоро провод тебе перережу, еще хоть один шумок.",
+                            "-Иди спи уже, не твое дело, 3 час ночи",
+                            "Сосед: Ну я тебе еще припомню, дружочек мой",
+                            "-Ага, конечно я перестану"
+                        );}else{
+                            subtitles.say("Сосед: Надеюсь ты меня понял, не трогай меняя больше");
+                        }
+//                        character.setPan(90);
+                    }
+                ));
+            }
             break;
         }
 
@@ -278,7 +281,7 @@ public class ScreenGame implements Screen {
         } else {
             font.setColor(Color.RED);
         }
-        font.draw(batch, enemyHealthLayout, textX, textY);
+        if (!enemy.isDummy()) {font.draw(batch, enemyHealthLayout, textX, textY);}
 
         font.setColor(Color.WHITE);
     }

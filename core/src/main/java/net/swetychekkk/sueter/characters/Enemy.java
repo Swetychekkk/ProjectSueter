@@ -17,14 +17,9 @@ public abstract class Enemy {
     protected Vector2 position;
     protected float health;
     protected float speed;
-
-    /** Базовая анимация ходьбы. Приходит из конструктора наследника. */
     protected final Animation<TextureRegion> walkAnimation;
     protected float walkStateTime = 0f;
-    /** Куда смотрит NPC: true — влево, false — вправо. */
     public boolean flipX = false;
-
-    /** Во сколько раз растягивается кадр при отрисовке (и, соответственно, хитбокс). */
     protected float drawScale = 3f;
 
     private final float frameWidth;
@@ -52,13 +47,8 @@ public abstract class Enemy {
     public boolean isDummy() {
         return isDummy;
     }
-
-    // --- общие параметры атаки (наследник настраивает под себя) ---
     protected float attackDamage = 25f;
-    protected float attackRange = 24f;      // запас дистанции сверх касания телами
-
-    // --- шаблон анимации атаки (необязательный) ---
-    /** Анимация удара. Если null — враг бьёт без своей анимации. */
+    protected float attackRange = 24f;
     protected Animation<TextureRegion> attackAnimation;
     protected float attackStateTime = 0f;
     private boolean attacking = false;
@@ -87,20 +77,13 @@ public abstract class Enemy {
         this.frameWidth = firstFrame.getRegionWidth();
         this.frameHeight = firstFrame.getRegionHeight();
     }
-
-    /**
-     * Наносит урон. Возвращает фактически нанесённый урон
-     * (0, если враг уже мёртв или урон неположительный).
-     */
     public float takeDamage(float damage) {
         if (dead || damage <= 0f) return 0f;
 
         float healthBefore = health;
         health = Math.max(0f, health - damage);
-        healTimer = 0f;          // получение урона сбрасывает накопление регенерации
+        healTimer = 0f;
         hitFlashTimer = HIT_FLASH_TIME;
-
-        // получение урона прерывает атаку
         if (attacking) {
             onAttackInterrupted();
         }
@@ -112,11 +95,6 @@ public abstract class Enemy {
 
         return healthBefore - health;
     }
-
-    /**
-     * Тик врага: двигает кадр анимации и обновляет эффекты.
-     * Если переопределяешь в наследнике — вызывай super.update(delta).
-     */
     public void update(float delta) {
         walkStateTime += delta;
 
@@ -127,18 +105,10 @@ public abstract class Enemy {
         updateAttackAnimation(delta);
     }
 
-    // ==================== шаблоны атак ====================
-
-    /**
-     * Начать атаку: включает состояние атаки и запускает её анимацию.
-     * Вызывает наследник, когда решит, что пора бить.
-     */
     protected void beginAttack() {
         attacking = true;
         attackStateTime = 0f;
     }
-
-    /** Завершить или прервать атаку. */
     protected void endAttack() {
         attacking = false;
         attackStateTime = 0f;
@@ -165,48 +135,31 @@ public abstract class Enemy {
         return attackAnimation == null || attackAnimation.isAnimationFinished(attackStateTime);
     }
 
-    /** Шаблон «снять хп»: общий для всех типов атак. */
     protected void dealDamage(Character target) {
         if (target != null && !target.isDead()) {
             target.takeDamage(attackDamage);
         }
     }
 
-    /**
-     * Базовая атака — снять хп.
-     * Наследник переопределяет под свой тип: таран, плевок, рывок и т.д.
-     */
     protected void attack(Character target) {
         dealDamage(target);
     }
-
-    /**
-     * Хук прерывания атаки уроном.
-     * База просто останавливает анимацию; наследник сбрасывает свои таймеры.
-     */
     protected void onAttackInterrupted() {
         endAttack();
     }
 
-    /**
-     * Хук: по врагу прошёл урон.
-     * Наследник может наложить оглушение, отброс, сброс своих атак и т.п.
-     * По умолчанию ничего не делает.
-     */
     protected void onHit(float damage) {
     }
 
-    /** Повернуться к цели. */
     protected void faceTarget(Character target) {
         if (target != null) {
             faceDirection(target.getCenterX() - getCenterX());
         }
     }
 
-    /** Механика боя — своя у каждого типа врага. */
+
     public abstract void updateCombat(Character target, float delta);
 
-    /** Дотягивается ли враг до цели (по центрам тел, без прозрачных полей). */
     protected boolean isInAttackRange(Character target) {
         float dx = target.getCenterX() - getCenterX();
         float dy = target.getCenterY() - getCenterY();
@@ -230,23 +183,15 @@ public abstract class Enemy {
         return maxHealth;
     }
 
-    /** 0..1 — удобно для полоски здоровья над врагом. */
     public float getHealthPercent() {
         return maxHealth <= 0f ? 0f : health / maxHealth;
     }
 
-    /**
-     * Цвет отрисовки. При получении урона на пару кадров становится красноватым.
-     * В конце draw() не забудь вернуть {@code batch.setColor(Color.WHITE)}.
-     */
+
     public Color getTint() {
         return hitFlashTimer > 0f ? tint.set(1f, 0.35f, 0.35f, 1f) : tint.set(Color.WHITE);
     }
 
-    /**
-     * Рисует текущий кадр базовой анимации.
-     * Направление влево/вправо задаётся через {@link #flipX} или {@link #faceDirection(float)}.
-     */
     public void draw(Batch batch) {
         TextureRegion frame;
         if (attacking && attackAnimation != null) {
@@ -268,7 +213,6 @@ public abstract class Enemy {
         batch.setColor(Color.WHITE);
     }
 
-    /** Разворачивает NPC в сторону направления движения по X. */
     protected void faceDirection(float dx) {
         if (dx > 0f) {
             flipX = false;
@@ -285,7 +229,7 @@ public abstract class Enemy {
         this.flipX = flipX;
     }
 
-    /** Хитбокс врага в мировых координатах. Возвращается общий объект — не сохранять ссылку. */
+
     public Rectangle getBounds() {
         return bounds.set(position.x, position.y, getWidth(), getHeight());
     }
@@ -298,14 +242,8 @@ public abstract class Enemy {
         return frameHeight * drawScale;
     }
 
-    /**
-     * Доля ширины кадра, которую занимает видимое тело (без прозрачных полей).
-     * У спрайтов часто куча пустого места по краям — если NPC останавливается
-     * по полной ширине кадра, он стоит слишком далеко от игрока.
-     */
     protected float bodyWidthFactor = 0.45f;
 
-    /** Ширина видимой части спрайта — по ней NPC держит дистанцию. */
     public float getBodyWidth() {
         return getWidth() * bodyWidthFactor;
     }
@@ -355,13 +293,9 @@ public abstract class Enemy {
         }
     }
 
-    /**
-     * Текстуры анимаций общие и живут в {@link net.swetychekkk.sueter.assets.Animations},
-     * поэтому здесь освобождать нечего. Метод оставлен для будущих ресурсов наследников.
-     */
+
     public void dispose() {
     }
 
-    /** Логика перемещения — своя у каждого наследника. */
     public abstract void move(Character character, float delta);
 }

@@ -27,8 +27,8 @@ public class UiHandler {
         this.SCR_WIDTH = SCR_WIDTH;
         this.SCR_HEIGHT = SCR_HEIGHT;
 
-        progressBar = new ProgressBar(20f, SCR_HEIGHT-65f, 300f, 35f, Fonts.small, "Staticheski zaryad:");
-        healthBar = new ProgressBar(380, SCR_HEIGHT-65f, 300f, 35f, Fonts.small, "Zhizn:");
+        progressBar = new ProgressBar(20f, SCR_HEIGHT-65f, 300f, 35f, Fonts.small, "Статический заряд:");
+        healthBar = new ProgressBar(380, SCR_HEIGHT-65f, 300f, 35f, Fonts.small, "Здоровье:");
 
         leftButton = new Button(20f, 30f, suetergame.camera, Fonts.button);
         rightButton = new Button(205f, 30f, suetergame.camera, Fonts.button);
@@ -46,7 +46,6 @@ public class UiHandler {
         pm.dispose();
     }
 
-    /** Лежит ли конкретный палец на каком-нибудь элементе управления. */
     public boolean isTouchOnUi(int pointer) {
         return leftButton.isTouchedBy(pointer)
             || rightButton.isTouchedBy(pointer)
@@ -70,10 +69,10 @@ public class UiHandler {
         rightButton.Draw(suetergame.batch);
         rightButton.drawText(suetergame.batch, ">", Color.WHITE);
         lightButton.Draw(suetergame.batch);
-        lightButton.drawText(suetergame.batch, "<E>", Color.WHITE);
+        lightButton.drawText(suetergame.batch, "Атака", Color.WHITE);
         if (interactButton.isVisible()) {
             interactButton.Draw(suetergame.batch);
-            interactButton.drawText(suetergame.batch, "Interact", Color.WHITE);
+            interactButton.drawText(suetergame.batch, "Нажать", Color.WHITE);
         }
         bootsAbility.Draw(suetergame.batch);
 

@@ -58,10 +58,12 @@ public class Subtitles {
         this.boxX = SIDE_MARGIN;
         this.boxY = BOTTOM_MARGIN;
         this.lineWidth = boxWidth - PADDING * 2f;
-
         Pixmap pixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pixel.setColor(Color.WHITE);
         pixel.fill();
+
+
+
         whitePixel = new Texture(pixel);
         pixel.dispose();
     }

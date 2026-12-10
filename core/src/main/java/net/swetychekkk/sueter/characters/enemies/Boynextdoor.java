@@ -12,7 +12,7 @@ public class Boynextdoor extends Enemy {
     private static final int KICK_HIT_FRAME = 4;
     private static final float ATTACK_WINDUP = KICK_FRAME_DURATION * KICK_HIT_FRAME; // ~0.48 сек
     private static final float ATTACK_CD = 0.6f;
-    private static final float HIT_COOLDOWN = 1.37f;
+    private static final float HIT_COOLDOWN = 1.67f;
 
     private boolean hasTarget;
     private float windupTimer = 0f;
@@ -120,7 +120,7 @@ public class Boynextdoor extends Enemy {
             hasTarget = true;
         }
 
-        float speedPerFrame = Math.min(speed * delta, distance); 
+        float speedPerFrame = Math.min(speed * delta, distance);
         float nx = dx / distance;
         float ny = dy / distance;
 

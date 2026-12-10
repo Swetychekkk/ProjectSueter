@@ -6,24 +6,12 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Array;
 
-/**
- * Снаряд — в текущей игре это молния, которую выпускает персонаж.
- *
- * Появление: снаряд плавно "вырастает" от персонажа (масштаб 0.3 -> 1)
- * и одновременно проявляется (прозрачность 0 -> 1).
- *
- * Idle: пока снаряд жив, он мерцает, отражаясь по Y (простой двухкадровый эффект).
- *
- * Попадания: у снаряда есть хитбокс, и он запоминает врагов, которых уже задел,
- * поэтому один и тот же враг не получает урон каждый кадр, пока снаряд лежит на нём.
- */
 public class Lighting {
-    private static final float SPAWN_DELAY = 0.2f;   // пауза, пока персонаж замахивается
-    private static final float APPEAR_TIME = 0.16f;  // длительность появления
-    private static final float FLICKER_TIME = 0.15f; // период мерцания (mirror по Y)
-    private static final float LIFETIME = 1.2f;      // сколько живёт снаряд
+    private static final float SPAWN_DELAY = 0.2f;
+    private static final float APPEAR_TIME = 0.16f;
+    private static final float FLICKER_TIME = 0.15f;
+    private static final float LIFETIME = 1.2f;
 
-    /** Насколько хитбокс меньше картинки с каждой стороны (0 — ровно по картинке). */
     private static final float HITBOX_INSET = 0.12f;
 
     private final Texture texture;
@@ -32,15 +20,13 @@ public class Lighting {
     private final float offsetY;
 
     private float damage;
-    private boolean piercing = true; // пробивает ли снаряд всех врагов на пути
+    private boolean piercing = true;
 
     private boolean active = false;
     private float age = 0f;
     private float x;
     private float y;
     private boolean flipX = false;
-
-    // Геометрия текущего кадра. Считается из age, чтобы draw() и getBounds() совпадали.
     private float drawX, drawY, drawWidth, drawHeight, alpha;
     private boolean flickerFlipY;
 
@@ -58,14 +44,6 @@ public class Lighting {
         this.offsetY = offsetY;
         this.damage = damage;
     }
-
-    /**
-     * Запускает снаряд из точки персонажа.
-     *
-     * @param characterX координата персонажа по X
-     * @param characterY координата персонажа по Y
-     * @param flipX      смотрит ли персонаж влево (снаряд появится слева)
-     */
     public void spawn(float characterX, float characterY, boolean flipX) {
         this.flipX = flipX;
         this.x = flipX ? characterX - offsetX : characterX + offsetX;
@@ -84,14 +62,9 @@ public class Lighting {
 
         age += delta;
         if (age >= LIFETIME) {
-            deactivate();
+            active = false;
+            hitEnemies.clear();
         }
-    }
-
-    /** Гасит снаряд досрочно (например, если он не пробивающий и уже попал). */
-    public void deactivate() {
-        active = false;
-        hitEnemies.clear();
     }
 
     public float getDamage() {
@@ -109,30 +82,20 @@ public class Lighting {
     public void setPiercing(boolean piercing) {
         this.piercing = piercing;
     }
-
-    /**
-     * Пытается нанести этому врагу урон от снаряда.
-     * Возвращает true, если попадание засчитано (враг ещё не был задет этим снарядом).
-     */
-    public boolean tryHit(Enemy enemy) {
+    public boolean attemptToDamage(Enemy enemy) {
         if (enemy == null || enemy.isDead()) return false;
         if (!canHit(enemy)) return false;
         if (!getBounds().overlaps(enemy.getBounds())) return false;
-
         hitEnemies.add(enemy);
         return true;
     }
-
-    /** Может ли этот снаряд вообще задеть врага (живой, уже вылетел, ещё не бил его). */
     public boolean canHit(Enemy enemy) {
         return active
             && age >= 0f
             && !hitEnemies.contains(enemy, true);
     }
-
-    /** Хитбокс снаряда в мировых координатах. Возвращается общий объект — не сохранять ссылку. */
     public Rectangle getBounds() {
-        computeGeometry();
+        visualUpd();
         float insetX = drawWidth * HITBOX_INSET;
         float insetY = drawHeight * HITBOX_INSET;
         return bounds.set(drawX + insetX, drawY + insetY,
@@ -140,7 +103,7 @@ public class Lighting {
     }
 
     public void draw(Batch batch) {
-        computeGeometry();
+        visualUpd();
         if (!active || age < 0f) return;
 
         batch.setColor(1f, 1f, 1f, alpha);
@@ -154,9 +117,7 @@ public class Lighting {
         );
         batch.setColor(Color.WHITE);
     }
-
-    /** Пересчитывает положение/размер так, как снаряд будет нарисован в этом кадре. */
-    private void computeGeometry() {
+    private void visualUpd() {
         if (!active || age < 0f) {
             drawX = 0f;
             drawY = 0f;
@@ -169,22 +130,16 @@ public class Lighting {
 
         float fullWidth = texture.getWidth() * scale;
         float fullHeight = texture.getHeight() * scale;
-
-        // появление: масштаб и прозрачность растут от 0 до 1 (ease out)
         float t = Math.min(1f, age / APPEAR_TIME);
         float ease = 1f - (1f - t) * (1f - t);
         float grow = 0.3f + 0.7f * ease;
 
         drawWidth = fullWidth * grow;
         drawHeight = fullHeight * grow;
-
-        // растём "от персонажа": для левого направления фиксируем правый край
         drawX = flipX ? x + (fullWidth - drawWidth) : x;
         drawY = y + (fullHeight - drawHeight) / 2f;
 
         alpha = ease;
-
-        // idle-мерцание: каждый FLICKER_TIME отражаем снаряд по Y
         flickerFlipY = ((int) (age / FLICKER_TIME) & 1) == 1;
     }
 

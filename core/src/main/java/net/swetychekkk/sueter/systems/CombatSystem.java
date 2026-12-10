@@ -29,7 +29,7 @@ public final class CombatSystem {
             Enemy enemy = enemies.get(i);
             if (!enemy.isAlive()) continue;
 
-            if (!projectile.tryHit(enemy)) continue;
+            if (!projectile.attemptToDamage(enemy)) continue;
 
             enemy.takeDamage(projectile.getDamage());
             hits++;

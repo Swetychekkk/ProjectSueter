@@ -50,7 +50,18 @@ public class Button {
      * Координаты экрана переводятся в мировые координаты камеры прямо здесь.
      */
     public boolean isTouchedBy(int pointer) {
-        if (!visible || !Gdx.input.isTouched(pointer)) return false;
+        return visible && isPointerInside(pointer);
+    }
+
+    public boolean isHeld() {
+        for (int pointer = 0; pointer < Gdx.input.getMaxPointers(); pointer++) {
+            if (isPointerInside(pointer)) return true;
+        }
+        return false;
+    }
+
+    private boolean isPointerInside(int pointer) {
+        if (!Gdx.input.isTouched(pointer)) return false;
 
         touchPoint.set(Gdx.input.getX(pointer), Gdx.input.getY(pointer), 0f);
         camera.unproject(touchPoint);

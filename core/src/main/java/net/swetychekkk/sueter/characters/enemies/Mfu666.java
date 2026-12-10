@@ -35,7 +35,7 @@ public class Mfu666 extends Enemy {
         super(x, y, 180f,
             Animations.load("Gritty Retro Office Copier.png", 256, 256, 1, 0.15f),
             20f, 0.3f, 60f);
-        this.drawScale=0.8f;
+        this.ScaleFac =0.8f;
 
         pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pm.setColor(Color.WHITE);

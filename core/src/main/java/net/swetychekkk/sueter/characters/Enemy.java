@@ -20,7 +20,7 @@ public abstract class Enemy {
     protected final Animation<TextureRegion> walkAnimation;
     protected float walkStateTime = 0f;
     public boolean flipX = false;
-    protected float drawScale = 3f;
+    protected float ScaleFac = 3f;
 
     private final float frameWidth;
     private final float frameHeight;
@@ -57,10 +57,6 @@ public abstract class Enemy {
                  float healthTime, float healCoeff, float speed) {
         this(x, y, maxHealth, walkAnimation, healthTime, healCoeff, speed, null);
     }
-
-    /**
-     * @param attackAnimation анимация удара (PlayMode.NORMAL), может быть null
-     */
     public Enemy(float x, float y, float maxHealth, Animation<TextureRegion> walkAnimation,
                  float healthTime, float healCoeff, float speed,
                  Animation<TextureRegion> attackAnimation) {
@@ -113,24 +109,19 @@ public abstract class Enemy {
         attacking = false;
         attackStateTime = 0f;
     }
-
-    /** Идёт ли сейчас атака (по ней наследник может запрещать движение). */
     public boolean isAttacking() {
         return attacking;
     }
 
-    /** Тик анимации атаки. Вызывается автоматически из {@link #update(float)}. */
     protected void updateAttackAnimation(float delta) {
         if (!attacking || attackAnimation == null) {
             return;
         }
         attackStateTime += delta;
         if (attackAnimation.isAnimationFinished(attackStateTime)) {
-            attackStateTime = attackAnimation.getAnimationDuration(); // держим последний кадр
+            attackStateTime = attackAnimation.getAnimationDuration();
         }
     }
-
-    /** Доиграла ли анимация атаки (true, если анимации нет). */
     protected boolean isAttackAnimationFinished() {
         return attackAnimation == null || attackAnimation.isAnimationFinished(attackStateTime);
     }
@@ -235,11 +226,11 @@ public abstract class Enemy {
     }
 
     public float getWidth() {
-        return frameWidth * drawScale;
+        return frameWidth * ScaleFac;
     }
 
     public float getHeight() {
-        return frameHeight * drawScale;
+        return frameHeight * ScaleFac;
     }
 
     protected float bodyWidthFactor = 0.45f;

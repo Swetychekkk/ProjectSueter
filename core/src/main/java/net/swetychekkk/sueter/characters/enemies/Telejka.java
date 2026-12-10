@@ -8,18 +8,11 @@ import net.swetychekkk.sueter.characters.Character;
 import net.swetychekkk.sueter.characters.Enemy;
 import net.swetychekkk.sueter.suetergame;
 
-/**
- * Тележка: стоит на месте, пока игрок далеко.
- * Как только игрок попадает в радиус — едет в его сторону до края экрана
- * и наносит урон при столкновении.
- */
 public class Telejka extends Enemy {
     private static final float DETECT_RADIUS = 360f;
     private static final float CHARGE_SPEED = 420f;
     private static final float CHARGE_COOLDOWN = 1.2f;
-    /** В этом радиусе от тележки нажатие Space считается уворотом. */
     private static final float DODGE_RADIUS = 220f;
-    /** Сколько времени действует уворот после нажатия. */
     private static final float DODGE_TIME = 0.35f;
 
     private float cooldownTimer = 0f;
@@ -50,8 +43,6 @@ public class Telejka extends Enemy {
         if (dodgeTimer > 0f) {
             dodgeTimer = Math.max(0f, dodgeTimer - delta);
         }
-
-        // уворот срабатывает только по нажатию (не по удержанию) и только рядом с тележкой
         if (dodgeTimer <= 0f
             && isInDodgeRange(target)
             && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
@@ -63,10 +54,10 @@ public class Telejka extends Enemy {
         }
         if (isAttacking()) {
             if (!hitThisCharge && isInAttackRange(target)) {
-                hitThisCharge = true; // этот рывок больше не может ударить
+                hitThisCharge = true;
 
                 if (dodgeTimer > 0f) {
-                    dodgeTimer = 0f; // уворот потрачен
+                    dodgeTimer = 0f;
                 } else {
                     attack(target);
                 }

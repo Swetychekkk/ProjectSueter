@@ -27,6 +27,7 @@ public class InteractionZone {
         this.zoneBounds.set(x, y, width, height);
         this.promptText = promptText;
         this.onInteract = onInteract;
+        this.interactWasHeld = true;
     }
 
     public boolean update(Character player, UiHandler uiHandler) {

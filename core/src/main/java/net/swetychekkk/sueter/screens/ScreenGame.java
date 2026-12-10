@@ -11,12 +11,11 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+import net.swetychekkk.sueter.Dialogues;
 import net.swetychekkk.sueter.characters.Character;
 import net.swetychekkk.sueter.characters.Enemy;
 import net.swetychekkk.sueter.characters.Lighting;
 import net.swetychekkk.sueter.characters.enemies.Boynextdoor;
-import net.swetychekkk.sueter.characters.enemies.Mfu666;
-import net.swetychekkk.sueter.characters.enemies.Telejka;
 import net.swetychekkk.sueter.elements.Fonts;
 import net.swetychekkk.sueter.elements.InteractionZone;
 import net.swetychekkk.sueter.elements.Subtitles;
@@ -30,10 +29,7 @@ public class ScreenGame implements Screen {
     public wiggleTracker wiggleTracker;
     UiHandler uiHandler;
     Character character = new Character();
-    Texture backgroundTexture;
-    Texture pic7;
-    Texture pic8;
-    Texture pic9;
+    Texture levelBackground;
     Array<Enemy> enemies = new Array<>();
     Array<InteractionZone> interactionZones = new Array<>();
     Lighting lightningBolt;
@@ -42,24 +38,10 @@ public class ScreenGame implements Screen {
     int SCR_WIDTH = net.swetychekkk.sueter.suetergame.SCR_WIDTH;
     private boolean lightningKeyWasDown = false;
     private final GlyphLayout enemyHealthLayout = new GlyphLayout();
-
-    private float progress = 0f;
-
-//    GAME PROGRESS
     private int level = 1;
-    private Texture levelBackground;
     private int backgroundLevel = -1;
-    private int progressflag = 0;
-
-    private static String backgroundPath(int lvl) {
-        switch (lvl) {
-            case 1:  return "backgrounds/roomv2.png";
-            case 2:  return "backgrounds/location1/Coridor.png";
-            case 3:  return "backgrounds/panelki.png";
-            case 4:  return "backgrounds/store/pic9.jpeg";
-            default: return "backgrounds/background.png";
-        }
-    }
+    private int loreProgress = 1;
+    private boolean interactBlocked = false;
 
     public ScreenGame(suetergame suetergame) {
         this.suetergame = suetergame;
@@ -76,50 +58,17 @@ public class ScreenGame implements Screen {
         setLevel(level);
     }
 
-    private void spawnInitialEnemies() {
-        switch (level) {
-            case 3: enemies.add(new Boynextdoor(1000f, 140f));
-        }
-//        enemies.add(new Boynextdoor(500f, 140f));
-//        enemies.add(new Telejka(700f, 140f));
-//        enemies.add(new Mfu666(700f, 140f));
-    }
-
-    private void spawnLevelInteractions() {
-        switch (level) {
-            case 2:
-                interactionZones.add(new InteractionZone(
-                    1000f, 140f, 120f, 230f,
-                    "Войти",
-                    () -> {
-//                        setLevel(3);
-                        subtitles.say("Я не хочу туда. На улице мокро, да и каточка в танках сама себя не доиграет!");
-//                        character.setPan(20);
-                    }
-                ));
-                break;
-            case 1:
-                subtitles.talk("*громко кричит и проклянает напарников*", "*стуки в дверь*","*СТУЧИТ УСЕРДНЕЕ*", "ОПЯТЬ СОСЕД ОТВЛЕКАЕТ МЕНЯ ОТ ИГРЫ!!!! ЧТО ЕМУ НАДО ТАК ПОЗДНО!!!!!?!!");
-                interactionZones.add(new InteractionZone(
-                    20f, 140f, 50, 230f,
-                    "Выйти",
-                    () -> {
-                        setLevel(2);
-                        character.setPan(100);
-                        if (progressflag == 0) {
-                            Boynextdoor neighbor = new Boynextdoor(700f, 140f);
-                            neighbor.setDummy(true);
-                            neighbor.flipX=true;
-                            enemies.add(neighbor);
-                        }
-                    }
-                ));
-                break;
+    private static String backgroundPath(int lvl) {
+        switch (lvl) {
+            case 1:  return "backgrounds/roomv2.png";
+            case 2:  return "backgrounds/location1/Coridor.png";
+            case 3:  return "backgrounds/panelki.png";
+            case 4:  return "backgrounds/store/pic9.jpeg";
+            default: return "backgrounds/background.png";
         }
     }
 
     public void setLevel(int newLevel) {
-        if (newLevel == level && levelBackground != null) return; // ничего не изменилось — выходим
         level = newLevel;
 
         if (backgroundLevel != level) {
@@ -134,18 +83,102 @@ public class ScreenGame implements Screen {
 
         interactionZones.clear();
         spawnLevelInteractions();
+        interactBlocked = true;
         if (uiHandler != null) uiHandler.interactButton.setVisible(false);
     }
 
     public int getLevel() { return level; }
 
+    private void spawnInitialEnemies() {
+        switch (level) {
+            case 2:
+                if (loreProgress == 1 || loreProgress==4) {
+                    Boynextdoor neighbor = new Boynextdoor(700f, 140f);
+                    neighbor.setDummy(true);
+                    neighbor.flipX = true;
+                    enemies.add(neighbor);
+                }
+                break;
+
+            case 3:
+                enemies.add(new Boynextdoor(1000f, 140f));
+                break;
+        }
+    }
+
+    private void spawnLevelInteractions() {
+        switch (level) {
+            case 1:
+                if (loreProgress==1) {subtitles.talk(Dialogues.ROOM_INTRO);}
+                interactionZones.add(new InteractionZone(
+                    20f, 140f, 50f, 230f,
+                    "Выйти",
+                    () -> {
+                        setLevel(2);
+                        character.setPan(100f);
+                    }
+                ));
+                if (loreProgress==2) {
+                    interactionZones.add(new InteractionZone(
+                        500f, 140f, 120f, 230f,
+                        "Сесть за комп",
+                        () -> {
+                            subtitles.talk(Dialogues.PC_AGAIN_3);
+                            loreProgress=4;
+                        }
+                    ));
+                }
+                break;
+
+            case 2:
+                if (loreProgress==1||loreProgress==4) {
+                    interactionZones.add(new InteractionZone(
+                        700f, 140f, 50f, 230f,
+                        "Поговорить",
+                        () -> {
+                            if (loreProgress==1) {
+                                subtitles.talk(Dialogues.NEIGHBOR_FIRST);
+                                loreProgress = 2;
+                            } else if (loreProgress==4) {
+                                subtitles.talk(Dialogues.SOSED_ANGRY);
+                                loreProgress=5;
+                            } else {
+                                subtitles.say(Dialogues.NEIGHBOR_AFTER);
+                            }
+                        }
+                    ));
+                }
+                interactionZones.add(new InteractionZone(
+                    200f, 140f, 120f, 230f,
+                    "В квартиру",
+                    () -> {
+                        if (loreProgress==2) {setLevel(1); enemies.clear(); character.setPan(20f);}else{subtitles.say("Чуть позже, стоит ему ответить");}
+                    }
+                ));
+
+                interactionZones.add(new InteractionZone(
+                    1000f, 140f, 120f, 230f,
+                    "Войти",
+                    () -> {
+                        if (loreProgress!=5) {
+                            subtitles.say(Dialogues.CORRIDOR_LEAVE);
+                        } else {
+                            setLevel(3);
+                            character.setPan(30f);
+                        }
+                    }
+                ));
+                break;
+        }
+    }
+
     @Override
     public void render(float delta) {
-        //standart
         character.update(delta);
         lightningBolt.update(delta);
 
         wiggleTracker.updateProgress(delta, uiHandler.progressBar, uiHandler);
+        if (loreProgress < 5) wiggleTracker.canPress = false;
 
         subtitles.update(delta);
 
@@ -184,27 +217,6 @@ public class ScreenGame implements Screen {
         }
         for (int i = 0; i < enemies.size; i++) {
             enemies.get(i).draw(suetergame.batch);
-        }
-        switch (level) {
-            case 2: {
-                wiggleTracker.canPress = false;
-                interactionZones.add(new InteractionZone(
-                    700f, 140f, 50f, 230f,
-                    "Поговорить",
-                    () -> {
-                        if (progressflag == 0) {subtitles.talk(
-                            "Сосед: Как ты надоел мне уже со своими дурацкими играми. Скоро провод тебе перережу, еще хоть один шумок.",
-                            "-Иди спи уже, не твое дело, 3 час ночи",
-                            "Сосед: Ну я тебе еще припомню, дружочек мой",
-                            "-Ага, конечно я перестану"
-                        );}else{
-                            subtitles.say("Сосед: Надеюсь ты меня понял, не трогай меняя больше");
-                        }
-//                        character.setPan(90);
-                    }
-                ));
-            }
-            break;
         }
 
         character.Draw(suetergame.batch, delta, this);
@@ -253,6 +265,20 @@ public class ScreenGame implements Screen {
 
     private void updateInteractionZones() {
         uiHandler.interactButton.setVisible(false);
+
+        if (subtitles.isTalking()) {
+            interactBlocked = true;
+            return;
+        }
+
+        boolean interactHeld = uiHandler.interactButton.isHeld()
+            || Gdx.input.isKeyPressed(Input.Keys.F);
+
+        if (interactBlocked) {
+            if (interactHeld) return;
+            interactBlocked = false;
+        }
+
         for (int i = 0; i < interactionZones.size; i++) {
             if (interactionZones.get(i).update(character, uiHandler)) break;
         }
@@ -266,6 +292,7 @@ public class ScreenGame implements Screen {
             enemy.move(character, delta);
         }
     }
+
     private void drawEnemyHealth(Batch batch, Enemy enemy) {
         BitmapFont font = Fonts.enemyHp;
 
@@ -284,21 +311,5 @@ public class ScreenGame implements Screen {
         if (!enemy.isDummy()) {font.draw(batch, enemyHealthLayout, textX, textY);}
 
         font.setColor(Color.WHITE);
-    }
-
-
-
-    private void drawProgressBar() {
-
-//        suetergame.batch.setColor(Color.WHITE);
-//        float t = 3f; // толщина
-//        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y,             BAR_W, t); // низ
-//        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y + BAR_H - t, BAR_W, t); // верх
-//        suetergame.batch.draw(whitePixel, BAR_X,             BAR_Y,             t,     BAR_H); // лево
-//        suetergame.batch.draw(whitePixel, BAR_X + BAR_W - t, BAR_Y,             t,     BAR_H); // право
-
-//        font.setColor(Color.WHITE);
-//        font.draw(suetergame.batch, "Зажми ЛКМ и подвигай мышью", BAR_X, BAR_Y + BAR_H + 50);
-//        font.draw(suetergame.batch, String.format("%d%%", (int)(progress * 100f)), BAR_X, BAR_Y - 20);
     }
 }
